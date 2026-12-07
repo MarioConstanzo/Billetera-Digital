@@ -1,9 +1,9 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.2
+ * Versión de Caché: v1.0.3 (Actualización de Giros y URL Universal)
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.2";
+const CACHE_NAME = "billetera-petroval-v1.0.3";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -36,7 +36,6 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // Las llamadas al Web App de Google Apps Script nunca se bloquean por caché
   if (event.request.url.includes("script.google.com")) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -54,10 +53,7 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request);
+      return cachedResponse || fetch(event.request);
     })
   );
 });
