@@ -1,9 +1,9 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.4 (Pantalla de Autenticación por PIN)
+ * Versión de Caché: v1.0.5 (Barra de carga + Autenticación por PIN)
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.4";
+const CACHE_NAME = "billetera-petroval-v1.0.5";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
         return new Response(JSON.stringify({
           exito: false,
           offline: true,
-          mensaje: "Sin señal de red. Transacción retenida en cola local del dispositivo."
+          mensaje: "Sin señal. Transacción guardada en la cola local del dispositivo."
         }), {
           headers: { "Content-Type": "application/json" }
         });
