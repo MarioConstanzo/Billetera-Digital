@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Petroval | Billetera Digital</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#047857">
+  <style>
+    :root {
+      --bg: #09101d;
+      --card: #152238;
+      --border: #233554;
+      --primary: #10b981;
+      --primary-dark: #047857;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 80px;
+    }
+
+    .net-bar {
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.5px;
+      transition: 0.3s;
+    }
+    .net-online { background: var(--primary); color: #022c22; }
+    .net-offline { background: var(--danger); color: #fff; }
+
+    header {
+      background: #0b1526;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .badge-dev {
+      font-size: 10px;
+      background: var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: #0b1526;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    main {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .card h2 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      background: #09101d;
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-box {
+      background: #09101d;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .kpi-box span {
+      font-size: 10px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .kpi-box strong {
+      font-size: 16px;
+      color: var(--primary);
+    }
+
+    .kpi-box strong.danger { color: var(--danger); }
+    .kpi-box strong.warning { color: var(--warning); }
+
+    .camera-wrapper {
+      position: relative;
+      margin: 10px 0;
+    }
+
+    .btn-camera {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-camera:active { transform: scale(0.98); }
+
+    #fileInput {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .preview-box {
+      text-align: center;
+      margin: 12px 0;
+      display: none;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+    }
+
+    .loading-box {
+      display: none;
+      background: #09101d;
+      border: 1px dashed var(--accent);
+      padding: 14px;
+      border-radius: 8px;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tx-item {
+      background: #09101d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tx-info h3 {
+      font-size: 13px;
+      color: #f1f5f9;
+    }
+
+    .tx-info p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tx-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .tx-badge.Pendiente { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .tx-badge.Cerrada { background: rgba(16, 185, 129, 0.2); color: var(--primary); }
+
+    .tx-amount strong {
+      font-size: 15px;
+      color: #fff;
+    }
+
+    .fab {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #022c22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      border: none;
+      cursor: pointer;
+      z-index: 100;
+    }
+
+    .fab.spinning { animation: spin 1s linear infinite; }
+
+    .fab-count {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 10px;
+      padding: 2px 6px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      margin-top: 6px;
+    }
+    .btn-secondary { background: var(--border); color: #fff; }
+    .btn-accent { background: var(--accent); color: #082f49; }
+  </style>
+</head>
+<body>
+
+  <div id="netBanner" class="net-bar net-online">🟢 EN LÍNEA - SINCRONIZADO</div>
+
+  <header>
+    <div class="brand">
+      <h1>🚜 Billetera Digital</h1>
+      <p>Petroval AgroOps 2026+</p>
+    </div>
+    <div class="badge-dev" id="lblDispositivo" onclick="cambiarDispositivo()">ID: ...</div>
+  </header>
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="verTab('tabGasto')">📸 Nuevo Gasto</div>
+    <div class="nav-tab" onclick="verTab('tabHistorial')">📋 Rendición</div>
+    <div class="nav-tab" onclick="verTab('tabAdmin')">⚙️ Administración</div>
+  </div>
+
+  <main>
+    <!-- TAB 1: CARGA DE COMPROBANTE -->
+    <div id="tabGasto" class="tab-content active">
+      <div class="card">
+        <h2>Fondo Activo</h2>
+        <label for="perfilSelect">Selecciona tu Cuenta / Objetivo:</label>
+        <select id="perfilSelect" onchange="renderizarBalances()"></select>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span>Fondo Asignado</span>
+            <strong id="lblFondoAsignado">$0</strong>
+          </div>
+          <div class="kpi-box">
+            <span>Total Gastado</span>
+            <strong id="lblTotalGastado" class="warning">$0</strong>
+          </div>
+        </div>
+        <div class="kpi-box">
+          <span>Saldo Disponible</span>
+          <strong id="lblSaldoDisponible">$0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Captura de Boleta o Factura</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Toma la fotografía del comprobante. Gemini extraerá proveedor, total, fecha y clasificación contable de inmediato.
+        </p>
+
+        <div class="camera-wrapper">
+          <button class="btn-camera" type="button">📸 Tomar Foto al Documento</button>
+          <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="procesarFotoSeleccionada(event)">
+        </div>
+
+        <div id="previewBox" class="preview-box">
+          <img id="imgPreview" src="" alt="Comprobante">
+        </div>
+
+        <div id="loadingBox" class="loading-box">
+          <div class="spinner"></div>
+          <p style="font-size:13px; font-weight:700; color:var(--accent);">Procesando con Gemini AI...</p>
+          <p style="font-size:11px; color:var(--muted);">Extrayendo datos contables en tiempo real.</p>
+        </div>
+
+        <label for="txtGiro">Giro / Faena Operativa:</label>
+        <input type="text" id="txtGiro" placeholder="Ej: Riego Parcela 4, Compra Taller">
+      </div>
+    </div>
+
+    <!-- TAB 2: HISTORIAL -->
+    <div id="tabHistorial" class="tab-content">
+      <div class="card">
+        <h2>Historial de Gastos</h2>
+        <div id="listaHistorial"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ADMIN -->
+    <div id="tabAdmin" class="tab-content">
+      <div id="adminPinCard" class="card">
+        <h2>Panel de Control</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Ingresa el PIN de seguridad de Petroval para auditar o saldar deudas:</p>
+        <input type="password" id="adminPin" placeholder="PIN (ej: 2026)">
+        <button class="btn btn-accent" onclick="validarPinAdmin()">Entrar al Panel</button>
+      </div>
+
+      <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h2>
+            Saldos y Fondos de Colaboradores
+            <span class="badge-dev" onclick="sincronizarConServidor()">🔄 Refrescar</span>
+          </h2>
+          <div id="adminSaldosList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Exportación Contable</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos clasificados en formato CSV listo para contabilidad.</p>
+          <button class="btn btn-secondary" onclick="exportarCSV()">📥 Descargar CSV Contable</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <button id="fabSync" class="fab" onclick="sincronizarConServidor()" title="Sincronizar">
+    🔄
+    <span id="badgePending" class="fab-count" style="display:none;">0</span>
+  </button>
+
+  <script>
+    // URL generada al implementar el Código.gs como Web App
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz_EJEMPLO_REEMPLAZAR_CON_TU_URL/exec";
+
+    let state = {
+      idDispositivo: "",
+      perfiles: [],
+      transacciones: []
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initDispositivo();
+      actualizarRed();
+      cargarCache();
+      sincronizarConServidor();
+
+      window.addEventListener("online", () => { actualizarRed(); sincronizarConServidor(); });
+      window.addEventListener("offline", actualizarRed);
+    });
+
+    function initDispositivo() {
+      let dev = localStorage.getItem("petroval_dev_id");
+      if (!dev) {
+        dev = "a86850da-25b2-4fd0-8217-ebbfec646419"; // ID de Mario con fondos multi-objetivo
+        localStorage.setItem("petroval_dev_id", dev);
+      }
+      state.idDispositivo = dev;
+      document.getElementById("lblDispositivo").innerText = "ID: " + dev.substring(0, 8) + "...";
+    }
+
+    function cambiarDispositivo() {
+      const nuevo = prompt("Ingresa el ID del dispositivo del colaborador:", state.idDispositivo);
+      if (nuevo && nuevo.trim()) {
+        state.idDispositivo = nuevo.trim();
+        localStorage.setItem("petroval_dev_id", state.idDispositivo);
+        document.getElementById("lblDispositivo").innerText = "ID: " + state.idDispositivo.substring(0, 8) + "...";
+        poblarPerfiles();
+        renderizarBalances();
+        renderizarHistorial();
+      }
+    }
+
+    function actualizarRed() {
+      const banner = document.getElementById("netBanner");
+      if (navigator.onLine) {
+        banner.className = "net-bar net-online";
+        banner.innerText = "🟢 EN LÍNEA - SINCRONIZADO";
+      } else {
+        banner.className = "net-bar net-offline";
+        banner.innerText = "🔴 SIN SEÑAL - MODO OFFLINE (GUARDADO LOCAL)";
+      }
+    }
+
+    function verTab(id) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      event.currentTarget.classList.add("active");
+
+      if (id === "tabHistorial") renderizarHistorial();
+      if (id === "tabAdmin" && document.getElementById("adminPanel").style.display === "block") {
+        renderizarAdmin();
+      }
+    }
+
+    // ==========================================
+    // SINCRONIZACIÓN Y CACHÉ LOCAL
+    // ==========================================
+    function guardarCache() {
+      localStorage.setItem("petroval_billetera_perfiles", JSON.stringify(state.perfiles));
+      localStorage.setItem("petroval_billetera_tx", JSON.stringify(state.transacciones));
+    }
+
+    function cargarCache() {
+      const p = localStorage.getItem("petroval_billetera_perfiles");
+      const t = localStorage.getItem("petroval_billetera_tx");
+      if (p) state.perfiles = JSON.parse(p);
+      if (t) state.transacciones = JSON.parse(t);
+      poblarPerfiles();
+      renderizarBalances();
+      actualizarBadgeCola();
+    }
+
+    async function sincronizarConServidor() {
+      if (!navigator.onLine) return;
+
+      const fab = document.getElementById("fabSync");
+      fab.classList.add("spinning");
+
+      // 1. Enviar comprobantes pendientes en cola offline
+      const cola = getCola();
+      const restante = [];
+      for (const item of cola) {
+        try {
+          const resp = await fetch(WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(item)
+          });
+          const res = await resp.json();
+          if (!res.exito) restante.push(item);
+        } catch (e) {
+          restante.push(item);
+        }
+      }
+      localStorage.setItem("petroval_billetera_cola", JSON.stringify(restante));
+      actualizarBadgeCola();
+
+      // 2. Traer datos frescos de la hoja
+      try {
+        const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
+        const d = await r.json();
+        if (d.exito) {
+          state.perfiles = d.perfiles || [];
+          state.transacciones = d.transacciones || [];
+          guardarCache();
+          poblarPerfiles();
+          renderizarBalances();
+          renderizarHistorial();
+          renderizarAdmin();
+        }
+      } catch (err) {
+        console.warn("Fallo al actualizar con servidor.", err);
+      } finally {
+        fab.classList.remove("spinning");
+      }
+    }
+
+    // ==========================================
+    // GESTIÓN DE PERFILES Y SALDOS
+    // ==========================================
+    function poblarPerfiles() {
+      const select = document.getElementById("perfilSelect");
+      select.innerHTML = "";
+
+      const misPerfiles = state.perfiles.filter(p => p.idDispositivo === state.idDispositivo);
+      const lista = misPerfiles.length > 0 ? misPerfiles : state.perfiles;
+
+      lista.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.idPerfil;
+        opt.textContent = `${p.nombre} (Asignado: $${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function getPerfilActual() {
+      const val = document.getElementById("perfilSelect").value;
+      return state.perfiles.find(p => p.idPerfil === val);
+    }
+
+    function renderizarBalances() {
+      const perfil = getPerfilActual();
+      if (!perfil) return;
+
+      const asignado = Number(perfil.fondoAsignado) || 0;
+      const gastado = state.transacciones
+        .filter(t => t.colaborador === perfil.idPerfil && t.estado === "Pendiente")
+        .reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+
+      const disponible = asignado - gastado;
+
+      document.getElementById("lblFondoAsignado").innerText = `$${asignado.toLocaleString("es-CL")}`;
+      document.getElementById("lblTotalGastado").innerText = `$${gastado.toLocaleString("es-CL")}`;
+      
+      const lblDisp = document.getElementById("lblSaldoDisponible");
+      lblDisp.innerText = `$${disponible.toLocaleString("es-CL")}`;
+      lblDisp.className = disponible < 0 ? "danger" : "";
+    }
+
+    // ==========================================
+    // CAPTURA Y ANÁLISIS EN TIEMPO REAL
+    // ==========================================
+    function procesarFotoSeleccionada(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // Compresión en cliente a 1280px para velocidad y economía de cuotas
+          const canvas = document.createElement("canvas");
+          let w = img.width;
+          let h = img.height;
+          const maxDim = 1280;
+
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const base64ConHeader = canvas.toDataURL("image/jpeg", 0.75);
+          const base64Limpio = base64ConHeader.split(",")[1];
+
+          document.getElementById("imgPreview").src = base64ConHeader;
+          document.getElementById("previewBox").style.display = "block";
+
+          enviarAGemini(base64Limpio, file.type || "image/jpeg");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function enviarAGemini(base64, mimeType) {
+      const perfil = getPerfilActual();
+      if (!perfil) {
+        alert("Selecciona un perfil antes de continuar.");
+        return;
+      }
+
+      const box = document.getElementById("loadingBox");
+      box.style.display = "block";
+
+      const payload = {
+        accion: "procesarGasto",
+        idDispositivo: state.idDispositivo,
+        idPerfil: perfil.idPerfil,
+        giro: document.getElementById("txtGiro").value.trim(),
+        imagenBase64: base64,
+        mimeType: mimeType
+      };
+
+      if (!navigator.onLine) {
+        encolarOffline(payload);
+        box.style.display = "none";
+        alert("⚠️ Sin conexión. El gasto se guardó en la memoria de tu móvil y se procesará al volver a tener señal.");
+        limpiarForm();
+        return;
+      }
+
+      try {
+        const resp = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+        box.style.display = "none";
+
+        if (res.exito && res.transaccion) {
+          state.transacciones.unshift(res.transaccion);
+          guardarCache();
+          renderizarBalances();
+
+          alert(`✅ ¡Gasto Procesado por Gemini!\n\n` +
+                `Proveedor: ${res.transaccion.proveedor}\n` +
+                `Total: $${Number(res.transaccion.total).toLocaleString("es-CL")}\n` +
+                `Folio: ${res.transaccion.numeroDocumento}\n` +
+                `Clasificación: ${res.transaccion.observacion}`);
+
+          limpiarForm();
+        } else {
+          alert("Aviso: " + (res.mensaje || "Error en análisis"));
+        }
+      } catch (err) {
+        encolarOffline(payload);
+        box.style.display = "none";
+        alert("⚠️ Falló la conexión. Guardado en cola local.");
+        limpiarForm();
+      }
+    }
+
+    function limpiarForm() {
+      document.getElementById("fileInput").value = "";
+      document.getElementById("previewBox").style.display = "none";
+      document.getElementById("txtGiro").value = "";
+    }
+
+    // ==========================================
+    // COLA OFFLINE
+    // ==========================================
+    function getCola() {
+      const q = localStorage.getItem("petroval_billetera_cola");
+      return q ? JSON.parse(q) : [];
+    }
+
+    function encolarOffline(item) {
+      const q = getCola();
+      q.push(item);
+      localStorage.setItem("petroval_billetera_cola", JSON.stringify(q));
+      actualizarBadgeCola();
+    }
+
+    function actualizarBadgeCola() {
+      const q = getCola();
+      const badge = document.getElementById("badgePending");
+      if (q.length > 0) {
+        badge.innerText = q.length;
+        badge.style.display = "block";
+      } else {
+        badge.style.display = "none";
+      }
+    }
+
+    // ==========================================
+    // HISTORIAL Y PANEL ADMINISTRATIVO
+    // ==========================================
+    function renderizarHistorial() {
+      const perfil = getPerfilActual();
+      const cont = document.getElementById("listaHistorial");
+      if (!perfil) {
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfil seleccionado.</p>";
+        return;
+      }
+
+      const misTx = state.transacciones.filter(t => t.colaborador === perfil.idPerfil);
+      if (misTx.length === 0) {
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay transacciones registradas.</p>";
+        return;
+      }
+
+      let html = "";
+      misTx.forEach(t => {
+        html += `
+          <div class="tx-item">
+            <div class="tx-info">
+              <h3>${t.proveedor || "Comprobante"}</h3>
+              <p>📅 Doc: ${t.fechaDocumento || "S/F"} | N°: ${t.numeroDocumento || "S/N"}</p>
+              <p style="font-size:10px; color:#cbd5e1;">${t.observacion || ""}</p>
+              <span class="tx-badge ${t.estado}">${t.estado}</span>
+            </div>
+            <div class="tx-amount">
+              <strong>$${(Number(t.total) || 0).toLocaleString("es-CL")}</strong>
+            </div>
+          </div>
+        `;
+      });
+      cont.innerHTML = html;
+    }
+
+    function validarPinAdmin() {
+      if (document.getElementById("adminPin").value.trim() === "2026") {
+        document.getElementById("adminPinCard").style.display = "none";
+        document.getElementById("adminPanel").style.display = "block";
+        renderizarAdmin();
+      } else {
+        alert("PIN incorrecto.");
+      }
+    }
+
+    function renderizarAdmin() {
+      const cont = document.getElementById("adminSaldosList");
+      if (state.perfiles.length === 0) {
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfiles.</p>";
+        return;
+      }
+
+      let html = "";
+      state.perfiles.forEach(p => {
+        const txPendientes = state.transacciones.filter(t => t.colaborador === p.idPerfil && t.estado === "Pendiente");
+        const totalGastado = txPendientes.reduce((acc, cur) => acc + (Number(cur.total) || 0), 0);
+        const saldoDisp = (Number(p.fondoAsignado) || 0) - totalGastado;
+
+        html += `
+          <div class="card" style="background:#09101d; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="color:var(--accent); font-size:14px;">${p.nombre}</strong>
+                <p style="font-size:11px; color:var(--muted);">Perfil: ${p.idPerfil}</p>
+              </div>
+              <span class="badge-dev" onclick="ajustarFondo('${p.idPerfil}', ${p.fondoAsignado})">✏️ Asignar Fondo</span>
+            </div>
+            <div class="kpi-grid" style="margin-top:10px;">
+              <div class="kpi-box">
+                <span>Fondo</span>
+                <strong>$${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
+              </div>
+              <div class="kpi-box">
+                <span>Gastado Pendiente</span>
+                <strong class="warning">$${totalGastado.toLocaleString("es-CL")}</strong>
+              </div>
+            </div>
+            <p style="font-size:12px; margin-bottom:8px;">
+              Saldo Disponible: <strong style="color:${saldoDisp < 0 ? 'var(--danger)' : 'var(--primary)'}">$${saldoDisp.toLocaleString("es-CL")}</strong>
+            </p>
+            ${totalGastado > 0 ? `
+              <button class="btn btn-secondary" onclick="saldarCuentaPerfil('${p.idPerfil}', '${p.nombre}')">
+                ✅ Saldar Deuda (${txPendientes.length} gastos pendientes)
+              </button>
+            ` : `<p style="font-size:11px; color:var(--primary);">✔️ Rendición al día (Sin deuda)</p>`}
+          </div>
+        `;
+      });
+      cont.innerHTML = html;
+    }
+
+    async function saldarCuentaPerfil(idPerfil, nombre) {
+      if (!confirm(`¿Saldar la deuda de ${nombre}? Todas las boletas pendientes pasarán a 'Cerrada'.`)) return;
+      if (!navigator.onLine) { alert("Requiere conexión a internet."); return; }
+
+      try {
+        const r = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ accion: "saldarCuentas", idPerfil: idPerfil })
+        });
+        const res = await r.json();
+        alert(res.mensaje);
+        await sincronizarConServidor();
+      } catch (e) {
+        alert("Error al saldar deuda: " + e.toString());
+      }
+    }
+
+    async function ajustarFondo(idPerfil, actual) {
+      const n = prompt(`Nuevo fondo para ${idPerfil}:`, actual);
+      if (n === null) return;
+      const num = Number(n);
+      if (isNaN(num) || num < 0) { alert("Monto no válido"); return; }
+      if (!navigator.onLine) { alert("Requiere internet."); return; }
+
+      try {
+        const r = await fetch(WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ accion: "actualizarFondo", idPerfil: idPerfil, nuevoFondo: num })
+        });
+        const res = await r.json();
+        alert(res.mensaje);
+        await sincronizarConServidor();
+      } catch (e) {
+        alert("Error al actualizar: " + e.toString());
+      }
+    }
+
+    function exportarCSV() {
+      if (state.transacciones.length === 0) { alert("No hay transacciones."); return; }
+
+      let csv = "ID Transaccion,Fecha Registro,Fecha Documento,Proveedor,Total CLP,Folio,Tipo Pago,Tipo Documento,Observacion,ID Dispositivo,Colaborador,Giro,Estado,Enlace Comprobante\n";
+      state.transacciones.forEach(t => {
+        csv += `"${t.idTransaccion}","${t.fechaRegistro}","${t.fechaDocumento}","${(t.proveedor||'').replace(/"/g,'""')}",${t.total},"${t.numeroDocumento}","${t.tipoPago}","${t.tipoDocumento}","${(t.observacion||'').replace(/"/g,'""')}","${t.idDispositivo}","${t.colaborador}","${t.giro||''}","${t.estado}","${t.fotoUrl||''}"\n`;
+      });
+
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Rendicion_Billetera_Petroval_${new Date().toISOString().substring(0,10)}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
