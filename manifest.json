@@ -1,7 +1,7 @@
 {
   "name": "Billetera Digital Petroval",
   "short_name": "BilleteraOps",
-  "description": "PWA Industrial de Rendición de Gastos y Billetera Digital Petroval",
+  "description": "PWA Industrial de Rendición de Gastos y Billetera Digital Petroval con Gemini AI",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
