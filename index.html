@@ -36,6 +36,33 @@
       flex-direction: column;
     }
 
+    /* BARRA DE PROGRESO GLOBAL SUPERIOR */
+    .progress-line-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      z-index: 10000;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-line {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #38bdf8, #10b981);
+      background-size: 200% 100%;
+      animation: progressMove 1.2s linear infinite;
+    }
+
+    @keyframes progressMove {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Barra de Estado de Red */
     .net-bar {
       padding: 6px;
       font-size: 11px;
@@ -86,14 +113,13 @@
       font-size: 11px;
       background: #dc2626;
       border: none;
-      padding: 6px 10px;
+      padding: 6px 12px;
       border-radius: 6px;
       color: #fff;
       font-weight: 700;
       cursor: pointer;
     }
 
-    /* Pestañas */
     .nav-tabs {
       display: flex;
       background: #0b1526;
@@ -359,7 +385,7 @@
     .btn-secondary { background: var(--border); color: #fff; }
     .btn-accent { background: var(--accent); color: #082f49; }
 
-    /* Pantalla de Bloqueo / Login */
+    /* PANTALLA DE ACCESO Y PIN */
     #lockScreen {
       position: fixed;
       top: 0;
@@ -410,19 +436,40 @@
       letter-spacing: 8px;
       font-weight: 800;
     }
+
+    .server-status-tag {
+      font-size: 11px;
+      margin-top: 14px;
+      padding: 6px;
+      border-radius: 6px;
+      background: #09101d;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
 
-  <!-- PANTALLA INICIAL DE AUTENTICACIÓN POR PIN -->
+  <!-- BARRA DE CARGA SUPERIOR -->
+  <div id="topProgressBar" class="progress-line-container">
+    <div class="progress-line"></div>
+  </div>
+
+  <!-- PANTALLA INICIAL DE ACCESO -->
   <div id="lockScreen">
     <div class="lock-box">
       <img src="Petroval_logo.png" alt="Petroval" class="lock-logo" onerror="this.style.display='none'">
       <h2>Billetera Digital</h2>
-      <p>Ingresa tu clave de colaborador o el PIN de administrador:</p>
-      <input type="password" id="inputPinAcceso" class="pin-input" maxlength="8" placeholder="••••" autofocus>
-      <button class="btn btn-camera" onclick="procesarIngresoPin()">Ingresar al Sistema</button>
+      <p>Ingresa tu clave de colaborador o PIN de administración:</p>
+      <input type="password" id="inputPinAcceso" class="pin-input" maxlength="8" placeholder="••••" autofocus onkeydown="if(event.key==='Enter') procesarIngresoPin()">
+      <button class="btn btn-camera" onclick="procesarIngresoPin()">Entrar</button>
       <p id="lblLoginError" style="color:var(--danger); font-size:12px; margin-top:10px; display:none;"></p>
+
+      <div class="server-status-tag" id="serverStatusTag">
+        Estado: Comprobando conexión...
+      </div>
+      <button class="btn btn-secondary" style="font-size:11px; padding:6px; margin-top:8px;" onclick="probarDiagnosticoServidor()">
+        🔍 Diagnosticar Conexión con Planilla
+      </button>
     </div>
   </div>
 
@@ -482,7 +529,7 @@
         </select>
 
         <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-          Toma una fotografía al comprobante. Gemini extraerá proveedor, total, fecha y clasificación contable de inmediato.
+          Toma una foto al documento físico o voucher. Gemini extraerá proveedor, total, fecha y clasificación contable de inmediato.
         </p>
 
         <div class="camera-wrapper">
@@ -531,19 +578,34 @@
     </div>
   </main>
 
+  <!-- Botón Flotante de Sincronización -->
   <button id="fabSync" class="fab" onclick="sincronizarConServidor()" title="Sincronizar">
     🔄
     <span id="badgePending" class="fab-count" style="display:none;">0</span>
   </button>
 
   <script>
+    // URL OFICIAL DE TU WEB APP
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxy0Tnpzh-GE7wTXySMlRxGH9_9C5h3VqYS-3Vwe_9MBz-NXX7clSLnategHYcnPo70/exec";
+
+    // PRECARGA DE RESPALDO (Garantiza que la app NUNCA esté en blanco)
+    const PERFILES_RESPALDO = [
+      { idPerfil: "prf-01", nombre: "Juan", fondoAsignado: 150000, pin: "1111" },
+      { idPerfil: "prf-02", nombre: "Marlene 1", fondoAsignado: 20000000, pin: "2222" },
+      { idPerfil: "prf-08", nombre: "Marlene 2", fondoAsignado: 25000, pin: "2222" },
+      { idPerfil: "prf-03", nombre: "Gloria", fondoAsignado: 200000, pin: "3333" },
+      { idPerfil: "prf-04", nombre: "Mario 1", fondoAsignado: 100000, pin: "4444" },
+      { idPerfil: "prf-05", nombre: "Mario 2", fondoAsignado: 550000, pin: "4444" },
+      { idPerfil: "prf-06", nombre: "Carmen 1", fondoAsignado: 2500000, pin: "5555" },
+      { idPerfil: "prf-07", nombre: "Carmen 2", fondoAsignado: 1500000, pin: "5555" },
+      { idPerfil: "prf-09", nombre: "Diego cortes", fondoAsignado: 300000, pin: "6666" }
+    ];
 
     let state = {
       sesionPin: null,
       esAdmin: false,
       adminPin: "2026",
-      perfiles: [],
+      perfiles: PERFILES_RESPALDO,
       transacciones: [],
       misPerfiles: []
     };
@@ -559,6 +621,11 @@
       window.addEventListener("offline", actualizarRed);
     });
 
+    function setProgressBar(activo) {
+      const bar = document.getElementById("topProgressBar");
+      if (bar) bar.style.display = activo ? "block" : "none";
+    }
+
     function actualizarRed() {
       const banner = document.getElementById("netBanner");
       if (navigator.onLine) {
@@ -567,6 +634,41 @@
       } else {
         banner.className = "net-bar net-offline";
         banner.innerText = "🔴 SIN SEÑAL - MODO OFFLINE (GUARDADO LOCAL)";
+      }
+    }
+
+    // ==========================================
+    // DIAGNÓSTICO EN TIEMPO REAL
+    // ==========================================
+    async function probarDiagnosticoServidor() {
+      const tag = document.getElementById("serverStatusTag");
+      tag.innerText = "Probando conexión con Google Apps Script...";
+      setProgressBar(true);
+
+      try {
+        const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
+        const texto = await r.text();
+        setProgressBar(false);
+
+        if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
+          tag.innerHTML = "⚠️ <strong>Google exige login.</strong> En Apps Script cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).";
+          tag.style.color = "var(--danger)";
+          alert("Google Apps Script está bloqueando el acceso público.\n\nSolución: Ve a Extensiones > Apps Script > Implementar > Nueva implementación > Quién tiene acceso: Cualquier usuario (Anyone).");
+          return;
+        }
+
+        const d = JSON.parse(texto);
+        if (d.exito) {
+          tag.innerHTML = `✅ <strong>Conexión exitosa.</strong> ${d.perfiles.length} perfiles y ${d.transacciones.length} gastos leídos.`;
+          tag.style.color = "var(--primary)";
+          state.perfiles = d.perfiles;
+          state.transacciones = d.transacciones;
+          guardarCache();
+        }
+      } catch (err) {
+        setProgressBar(false);
+        tag.innerHTML = `⚠️ <strong>Error de red:</strong> ${err.message}`;
+        tag.style.color = "var(--warning)";
       }
     }
 
@@ -628,8 +730,7 @@
         return;
       }
 
-      // Si no coincide pero aún no hay datos cargados, reintentar al sincronizar
-      errLbl.innerText = "PIN no registrado. Si eres Administrador usa 2026.";
+      errLbl.innerText = "PIN no reconocido. Usa 2026 para Administrador o tu clave asignada.";
       errLbl.style.display = "block";
     }
 
@@ -677,10 +778,11 @@
     async function sincronizarConServidor() {
       if (!navigator.onLine) return;
 
+      setProgressBar(true);
       const fab = document.getElementById("fabSync");
-      fab.classList.add("spinning");
+      if (fab) fab.classList.add("spinning");
 
-      // 1. Despachar cola pendiente offline
+      // 1. Enviar comprobantes pendientes en cola
       const cola = getCola();
       const restante = [];
       for (const item of cola) {
@@ -705,8 +807,10 @@
         const texto = await r.text();
 
         if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
-          alert("⚠️ ATENCIÓN: El Web App en Apps Script requiere acceso público.\n\nEn Apps Script ve a 'Implementar > Administrar implementaciones' y cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).");
-          fab.classList.remove("spinning");
+          setProgressBar(false);
+          if (fab) fab.classList.remove("spinning");
+          const tag = document.getElementById("serverStatusTag");
+          if (tag) tag.innerHTML = "⚠️ Acceso restringido por Google. Verifica permisos en Apps Script.";
           return;
         }
 
@@ -717,20 +821,26 @@
           if (d.adminPin) state.adminPin = String(d.adminPin);
           guardarCache();
 
-          // Si hay sesión activa, re-renderizar
+          const tag = document.getElementById("serverStatusTag");
+          if (tag) {
+            tag.innerHTML = `🟢 Conectado (${state.transacciones.length} gastos)`;
+            tag.style.color = "var(--primary)";
+          }
+
           if (state.sesionPin) {
             aplicarLogin(state.sesionPin);
           }
         }
       } catch (err) {
-        console.warn("Fallo al actualizar:", err);
+        console.warn("Error en sincronización:", err);
       } finally {
-        fab.classList.remove("spinning");
+        setProgressBar(false);
+        if (fab) fab.classList.remove("spinning");
       }
     }
 
     // ==========================================
-    // GESTIÓN DE PERFILES Y BALANCES
+    // BALANCES Y PERFILES
     // ==========================================
     function poblarPerfiles() {
       const select = document.getElementById("perfilSelect");
@@ -823,6 +933,7 @@
 
       const box = document.getElementById("loadingBox");
       box.style.display = "block";
+      setProgressBar(true);
 
       const giroSeleccionado = document.getElementById("selGiro").value;
 
@@ -837,6 +948,7 @@
       if (!navigator.onLine) {
         encolarOffline(payload);
         box.style.display = "none";
+        setProgressBar(false);
         alert("⚠️ Sin conexión. El comprobante fue guardado en tu móvil y se procesará automáticamente cuando recuperes señal.");
         limpiarForm();
         return;
@@ -850,6 +962,7 @@
         });
         const res = await resp.json();
         box.style.display = "none";
+        setProgressBar(false);
 
         if (res.exito && res.transaccion) {
           state.transacciones.unshift(res.transaccion);
@@ -870,6 +983,7 @@
       } catch (err) {
         encolarOffline(payload);
         box.style.display = "none";
+        setProgressBar(false);
         alert("⚠️ Interrupción de red. Guardado en la cola local del móvil.");
         limpiarForm();
       }
@@ -904,7 +1018,7 @@
     }
 
     // ==========================================
-    // HISTORIAL Y PANEL ADMINISTRATIVO
+    // HISTORIAL Y ADMINISTRACIÓN
     // ==========================================
     function renderizarHistorial() {
       const perfil = getPerfilActual();
@@ -914,7 +1028,6 @@
         return;
       }
 
-      // Si es admin, puede ver todo o filtrar por el selector; si es colaborador, ve los de su cuenta
       const misTx = state.transacciones.filter(t => t.colaborador === perfil.idPerfil);
       if (misTx.length === 0) {
         cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay gastos registrados en esta cuenta.</p>";
@@ -944,7 +1057,7 @@
     function renderizarAdmin() {
       const cont = document.getElementById("adminSaldosList");
       if (state.perfiles.length === 0) {
-        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfiles.</p>";
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>Cargando perfiles...</p>";
         return;
       }
 
@@ -991,6 +1104,7 @@
       if (!confirm(`¿Deseas saldar la rendición de ${nombre}? Todas sus transacciones pendientes pasarán a 'Cerrada'.`)) return;
       if (!navigator.onLine) { alert("Requiere conexión a internet."); return; }
 
+      setProgressBar(true);
       try {
         const r = await fetch(WEB_APP_URL, {
           method: "POST",
@@ -1002,6 +1116,8 @@
         await sincronizarConServidor();
       } catch (e) {
         alert("Error al saldar cuenta: " + e.toString());
+      } finally {
+        setProgressBar(false);
       }
     }
 
@@ -1012,6 +1128,7 @@
       if (isNaN(num) || num < 0) { alert("Monto no válido."); return; }
       if (!navigator.onLine) { alert("Requiere conexión a internet."); return; }
 
+      setProgressBar(true);
       try {
         const r = await fetch(WEB_APP_URL, {
           method: "POST",
@@ -1023,6 +1140,8 @@
         await sincronizarConServidor();
       } catch (e) {
         alert("Error al actualizar fondo: " + e.toString());
+      } finally {
+        setProgressBar(false);
       }
     }
 
@@ -1044,7 +1163,7 @@
     function registrarServiceWorker() {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js")
-          .then(() => console.log("SW Petroval v1.0.4 activo."))
+          .then(() => console.log("SW Petroval v1.0.5 activo."))
           .catch(err => console.warn("Fallo registro SW:", err));
       }
     }
