@@ -1,0 +1,24 @@
+{
+  "name": "Billetera Digital Petroval",
+  "short_name": "BilleteraOps",
+  "description": "PWA Industrial de Rendición de Gastos y Billetera Digital Petroval",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09101d",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
