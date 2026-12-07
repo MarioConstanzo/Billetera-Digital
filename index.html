@@ -6,6 +6,8 @@
   <title>Petroval | Billetera Digital</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#047857">
+  <!-- Librería ligera SheetJS para generar archivos Excel nativos .xlsx sin servidor -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #09101d;
@@ -62,7 +64,6 @@
       100% { background-position: -200% 0; }
     }
 
-    /* Barra de Estado de Red */
     .net-bar {
       padding: 6px;
       font-size: 11px;
@@ -384,6 +385,7 @@
     }
     .btn-secondary { background: var(--border); color: #fff; }
     .btn-accent { background: var(--accent); color: #082f49; }
+    .btn-excel { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: #fff; }
 
     /* PANTALLA DE ACCESO Y PIN */
     #lockScreen {
@@ -504,16 +506,16 @@
         <div class="kpi-grid">
           <div class="kpi-box">
             <span>Fondo Asignado</span>
-            <strong id="lblFondoAsignado">$0</strong>
+            <strong id="lblFondoAsignado">\$0</strong>
           </div>
           <div class="kpi-box">
             <span>Total Gastado</span>
-            <strong id="lblTotalGastado" class="warning">$0</strong>
+            <strong id="lblTotalGastado" class="warning">\$0</strong>
           </div>
         </div>
         <div class="kpi-box">
           <span>Saldo Disponible</span>
-          <strong id="lblSaldoDisponible">$0</strong>
+          <strong id="lblSaldoDisponible">\$0</strong>
         </div>
       </div>
 
@@ -571,9 +573,9 @@
       </div>
 
       <div class="card">
-        <h2>Exportación Contable</h2>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos en formato CSV listo para importar en contabilidad.</p>
-        <button class="btn btn-secondary" onclick="exportarCSV()">📥 Descargar CSV Contable</button>
+        <h2>Exportación Contable Oficial</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos clasificados en formato Excel (.xlsx) con columnas ajustadas y montos formateados para Contabilidad.</p>
+        <button class="btn btn-excel" onclick="exportarExcel()">📊 Descargar Rendición (Excel .xlsx)</button>
       </div>
     </div>
   </main>
@@ -694,7 +696,6 @@
       const errLbl = document.getElementById("lblLoginError");
       errLbl.style.display = "none";
 
-      // 1. Acceso Administrador (Master PIN)
       if (pin === state.adminPin) {
         state.sesionPin = pin;
         state.esAdmin = true;
@@ -710,7 +711,6 @@
         return;
       }
 
-      // 2. Acceso Colaborador
       const perfilesAsociados = state.perfiles.filter(p => String(p.pin).trim() === pin);
       if (perfilesAsociados.length > 0) {
         state.sesionPin = pin;
@@ -1040,13 +1040,13 @@
           <div class="tx-item">
             <div class="tx-info">
               <h3>${t.proveedor || "Comprobante"}</h3>
-              <p>📅 Doc: ${t.fechaDocumento || "S/F"} | N°: ${t.numeroDocumento || "S/N"}</p>
+              <p>📅 Doc: \${t.fechaDocumento || "S/F"} | N°: \${t.numeroDocumento || "S/N"}</p>
               <p style="font-size:10px; color:#38bdf8;">🏢 Giro: ${t.giro || "Sin Giro"}</p>
               <p style="font-size:10px; color:#cbd5e1;">${t.observacion || ""}</p>
-              <span class="tx-badge ${t.estado}">${t.estado}</span>
+              <span class="tx-badge \${t.estado}">\${t.estado}</span>
             </div>
             <div class="tx-amount">
-              <strong>$${(Number(t.total) || 0).toLocaleString("es-CL")}</strong>
+              <strong>\$\${(Number(t.total) || 0).toLocaleString("es-CL")}</strong>
             </div>
           </div>
         `;
@@ -1072,22 +1072,22 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
                 <strong style="color:var(--accent); font-size:14px;">${p.nombre}</strong>
-                <p style="font-size:11px; color:var(--muted);">Perfil: ${p.idPerfil} | PIN: <strong>${p.pin || 'S/PIN'}</strong></p>
+                <p style="font-size:11px; color:var(--muted);">Perfil: \${p.idPerfil} | PIN: <strong>\${p.pin || 'S/PIN'}</strong></p>
               </div>
               <span style="font-size:11px; background:var(--border); padding:4px 8px; border-radius:4px; color:var(--accent); cursor:pointer;" onclick="ajustarFondo('${p.idPerfil}', ${p.fondoAsignado})">✏️ Asignar Fondo</span>
             </div>
             <div class="kpi-grid" style="margin-top:10px;">
               <div class="kpi-box">
                 <span>Fondo Asignado</span>
-                <strong>$${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
+                <strong>\$\${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
               </div>
               <div class="kpi-box">
                 <span>Gastado Pendiente</span>
-                <strong class="warning">$${totalGastado.toLocaleString("es-CL")}</strong>
+                <strong class="warning">\$\${totalGastado.toLocaleString("es-CL")}</strong>
               </div>
             </div>
             <p style="font-size:12px; margin-bottom:8px;">
-              Saldo Disponible: <strong style="color:${saldoDisp < 0 ? 'var(--danger)' : 'var(--primary)'}">$${saldoDisp.toLocaleString("es-CL")}</strong>
+              Saldo Disponible: <strong style="color:\${saldoDisp < 0 ? 'var(--danger)' : 'var(--primary)'}">\$\${saldoDisp.toLocaleString("es-CL")}</strong>
             </p>
             ${totalGastado > 0 ? `
               <button class="btn btn-secondary" onclick="saldarCuentaPerfil('${p.idPerfil}', '${p.nombre}')">
@@ -1145,28 +1145,39 @@
       }
     }
 
-    function exportarCSV() {
-      if (state.transacciones.length === 0) { alert("No hay transacciones para exportar."); return; }
-
-      let csv = "ID Transaccion,Fecha Registro,Fecha Documento,Proveedor,Total CLP,Folio,Tipo Pago,Tipo Documento,Observacion,Colaborador,Giro,Estado,Enlace Comprobante\n";
-      state.transacciones.forEach(t => {
-        csv += `"${t.idTransaccion}","${t.fechaRegistro}","${t.fechaDocumento}","${(t.proveedor||'').replace(/"/g,'""')}",${t.total},"${t.numeroDocumento}","${t.tipoPago}","${t.tipoDocumento}","${(t.observacion||'').replace(/"/g,'""')}","${t.colaborador}","${t.giro||''}","${t.estado}","${t.fotoUrl||''}"\n`;
-      });
-
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `Rendicion_Billetera_Petroval_${new Date().toISOString().substring(0,10)}.csv`;
-      a.click();
-    }
-
-    function registrarServiceWorker() {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("sw.js")
-          .then(() => console.log("SW Petroval v1.0.5 activo."))
-          .catch(err => console.warn("Fallo registro SW:", err));
+    // ==========================================
+    // EXPORTACIÓN A EXCEL NATIVO (.xlsx)
+    // ==========================================
+    function exportarExcel() {
+      if (state.transacciones.length === 0) {
+        alert("No hay transacciones registradas para exportar.");
+        return;
       }
-    }
-  </script>
-</body>
-</html>
+
+      if (typeof XLSX === "undefined") {
+        alert("La librería de Excel se está cargando. Por favor intenta en 3 segundos.");
+        return;
+      }
+
+      // Estructura ordenada de columnas para Contabilidad
+      const filasExcel = state.transacciones.map(t => ({
+        "ID Transacción": t.idTransaccion || "",
+        "Fecha Registro": t.fechaRegistro || "",
+        "Fecha Documento": t.fechaDocumento || "",
+        "Giro Asignado": t.giro || "Petroval",
+        "Proveedor / Razón Social": t.proveedor || "",
+        "Total (CLP)": Number(t.total) || 0,
+        "N° Folio / Boleta": t.numeroDocumento || "",
+        "Tipo Pago": t.tipoPago || "",
+        "Tipo Documento": t.tipoDocumento || "",
+        "Clasificación Contable": t.observacion || "",
+        "Código Perfil": t.colaborador || "",
+        "Estado": t.estado || "Pendiente",
+        "Enlace Comprobante Drive": t.fotoUrl || ""
+      }));
+
+      // Crear libro y hoja de cálculo
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(filasExcel);
+
+      // Anchos automáticos de columnas
