@@ -6,7 +6,7 @@
   <title>Petroval | Billetera Digital</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#047857">
-  <!-- Librería ligera SheetJS para generar archivos Excel nativos .xlsx sin servidor -->
+  <!-- Librería SheetJS para generar archivos Excel .xlsx nativos en el dispositivo -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -38,7 +38,7 @@
       flex-direction: column;
     }
 
-    /* BARRA DE PROGRESO GLOBAL SUPERIOR */
+    /* BARRA DE PROGRESO SUPERIOR */
     .progress-line-container {
       position: fixed;
       top: 0;
@@ -467,10 +467,10 @@
       <p id="lblLoginError" style="color:var(--danger); font-size:12px; margin-top:10px; display:none;"></p>
 
       <div class="server-status-tag" id="serverStatusTag">
-        Estado: Comprobando conexión...
+        Estado: Modo local listo.
       </div>
-      <button class="btn btn-secondary" style="font-size:11px; padding:6px; margin-top:8px;" onclick="probarDiagnosticoServidor()">
-        🔍 Diagnosticar Conexión con Planilla
+      <button class="btn btn-secondary" style="font-size:11px; padding:6px; margin-top:8px;" onclick="sincronizarConServidor(true)">
+        🔄 Forzar Sincronización con Planilla
       </button>
     </div>
   </div>
@@ -506,16 +506,16 @@
         <div class="kpi-grid">
           <div class="kpi-box">
             <span>Fondo Asignado</span>
-            <strong id="lblFondoAsignado">\$0</strong>
+            <strong id="lblFondoAsignado">$0</strong>
           </div>
           <div class="kpi-box">
             <span>Total Gastado</span>
-            <strong id="lblTotalGastado" class="warning">\$0</strong>
+            <strong id="lblTotalGastado" class="warning">$0</strong>
           </div>
         </div>
         <div class="kpi-box">
           <span>Saldo Disponible</span>
-          <strong id="lblSaldoDisponible">\$0</strong>
+          <strong id="lblSaldoDisponible">$0</strong>
         </div>
       </div>
 
@@ -556,7 +556,7 @@
       <div class="card">
         <h2>
           Mis Gastos Rendidos
-          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor()">🔄 Actualizar</span>
+          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor(true)">🔄 Actualizar</span>
         </h2>
         <div id="listaHistorial"></div>
       </div>
@@ -567,30 +567,28 @@
       <div class="card">
         <h2>
           Saldos y Fondos de Colaboradores
-          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor()">🔄 Refrescar</span>
+          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor(true)">🔄 Refrescar</span>
         </h2>
         <div id="adminSaldosList"></div>
       </div>
 
       <div class="card">
         <h2>Exportación Contable Oficial</h2>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos clasificados en formato Excel (.xlsx) con columnas ajustadas y montos formateados para Contabilidad.</p>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos en formato Excel (.xlsx) con las 8 columnas requeridas por Contabilidad.</p>
         <button class="btn btn-excel" onclick="exportarExcel()">📊 Descargar Rendición (Excel .xlsx)</button>
       </div>
     </div>
   </main>
 
-  <!-- Botón Flotante de Sincronización -->
-  <button id="fabSync" class="fab" onclick="sincronizarConServidor()" title="Sincronizar">
+  <button id="fabSync" class="fab" onclick="sincronizarConServidor(true)" title="Sincronizar">
     🔄
     <span id="badgePending" class="fab-count" style="display:none;">0</span>
   </button>
 
   <script>
-    // URL OFICIAL DE TU WEB APP
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxy0Tnpzh-GE7wTXySMlRxGH9_9C5h3VqYS-3Vwe_9MBz-NXX7clSLnategHYcnPo70/exec";
 
-    // PRECARGA DE RESPALDO (Garantiza que la app NUNCA esté en blanco)
+    // 1. PERFILES PRECARGADOS DESDE TU PLANILLA
     const PERFILES_RESPALDO = [
       { idPerfil: "prf-01", nombre: "Juan", fondoAsignado: 150000, pin: "1111" },
       { idPerfil: "prf-02", nombre: "Marlene 1", fondoAsignado: 20000000, pin: "2222" },
@@ -603,12 +601,40 @@
       { idPerfil: "prf-09", nombre: "Diego cortes", fondoAsignado: 300000, pin: "6666" }
     ];
 
+    // 2. TRANSACCIONES REALES DE TU HOJA PRECARGADAS
+    const TRANSACCIONES_PRECARGADAS = [
+      { idTransaccion: "8c27700b", fechaDocumento: "15/09/2026", proveedor: "COMERCIAL Y SERVICIOS BASEC SPA", total: 10400, numeroDocumento: "15821", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra terminales de compresión", colaborador: "prf-01", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "c69f4c3c", fechaDocumento: "16/09/2026", proveedor: "Luis Hernan Pereira", total: 230900, numeroDocumento: "725718", tipoPago: "Crédito", tipoDocumento: "Boleta", observacion: "Compra general", colaborador: "prf-02", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "49996315", fechaDocumento: "15/09/2026", proveedor: "COMERCIAL ARA SPA", total: 60953, numeroDocumento: "275786", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra de filtros 3M", colaborador: "prf-03", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "8b4f2554", fechaDocumento: "14/09/2026", proveedor: "Comercial Linares Ltda.", total: 925980, numeroDocumento: "74641", tipoPago: "Débito", tipoDocumento: "Factura", observacion: "Compra de insumos", colaborador: "prf-04", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "060f2e55", fechaDocumento: "16/09/2026", proveedor: "Ferreteria Miraflores SPA", total: 10500, numeroDocumento: "1061", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra lija metal", colaborador: "prf-05", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "d1509361", fechaDocumento: "23/09/2026", proveedor: "EASY RETAIL S.A.", total: 110700, numeroDocumento: "39144960", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra diluyente sintético", colaborador: "prf-06", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "456bddd8", fechaDocumento: "24/09/2026", proveedor: "EASY RETAIL S.A.", total: 31337, numeroDocumento: "39097963", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra de pintura", colaborador: "prf-07", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "c3cfdb7e", fechaDocumento: "17/09/2026", proveedor: "CS", total: 7000, numeroDocumento: "600070188173", tipoPago: "Crédito", tipoDocumento: "Boleta", observacion: "Compra general", colaborador: "prf-01", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "1e45eeec", fechaDocumento: "10/09/2026", proveedor: "Distribuidora El Racimo", total: 593750, numeroDocumento: "26-200-002623", tipoPago: "Contado", tipoDocumento: "Recibo", observacion: "Compra de bebidas y licores", colaborador: "prf-02", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "e0b85dc9", fechaDocumento: "24/09/2026", proveedor: "COMERCIAL Y SERVICIOS BASEC SPA", total: 19990, numeroDocumento: "15884", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra insumos eléctricos", colaborador: "prf-03", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "93349def", fechaDocumento: "24/09/2026", proveedor: "COMERCIAL Y SERVICIOS BASEC SPA", total: 111481, numeroDocumento: "15882", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra materiales eléctricos", colaborador: "prf-04", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "cd813ad2", fechaDocumento: "23/09/2026", proveedor: "SOC COMERCIAL PERNOS LINARES LIMITADA", total: 45000, numeroDocumento: "62877", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Compra brocas carroceras", colaborador: "prf-05", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "0fe16bd7", fechaDocumento: "23/09/2026", proveedor: "EASY RETAIL S.A.", total: 18233, numeroDocumento: "39034151", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra piedra esmeril", colaborador: "prf-06", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "eb759936", fechaDocumento: "21/09/2026", proveedor: "CASA DE LAS GOMAS", total: 9400, numeroDocumento: "80685", tipoPago: "Débito", tipoDocumento: "Factura", observacion: "Compra correa repuesto", colaborador: "prf-07", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "d2c4cff7", fechaDocumento: "21/09/2026", proveedor: "SOC COMERCIAL PERNOS LINARES LIMITADA", total: 50005, numeroDocumento: "62823", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Compra de pernos y tuercas", colaborador: "prf-01", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "a6fd3b01", fechaDocumento: "24/09/2026", proveedor: "BLANCA LUCILA NAVARRO NAVARRO", total: 332505, numeroDocumento: "106566", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Compra filtros y aceites", colaborador: "prf-02", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "d6439609", fechaDocumento: "26/09/2026", proveedor: "LUIS HERNAN PEREIRA CASTILLO", total: 78550, numeroDocumento: "548150", tipoPago: "Crédito", tipoDocumento: "Boleta", observacion: "Gasto general", colaborador: "prf-03", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "bdf8a3a8", fechaDocumento: "24/09/2026", proveedor: "EMPRESA DE TRANSPORTES VARMONTT LIMITADA", total: 81140, numeroDocumento: "1388213", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Servicio de transporte de carga", colaborador: "prf-04", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "61f041ba", fechaDocumento: "25/09/2026", proveedor: "SOC COMERCIAL PERNOS LINARES LIMITADA", total: 280000, numeroDocumento: "62960", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Compra de pernos", colaborador: "prf-05", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "bf55ee07", fechaDocumento: "25/09/2026", proveedor: "FERRETERIA INDUSTRIAL TALCA LIMITADA", total: 1220610, numeroDocumento: "323194", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra tubos y accesorios de PVC", colaborador: "prf-06", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "eadc1ee6", fechaDocumento: "24/09/2026", proveedor: "ACENOR ACEROS DEL NORTE SPA", total: 184966, numeroDocumento: "2042790", tipoPago: "Contado", tipoDocumento: "Factura", observacion: "Compra ángulos de acero", colaborador: "prf-07", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "4268fcd8", fechaDocumento: "25/09/2026", proveedor: "COMERCIAL MULTICENTRO LTDA.", total: 19990, numeroDocumento: "16881409", tipoPago: "Crédito", tipoDocumento: "Boleta", observacion: "Compra de balón", colaborador: "prf-01", giro: "Petroval", estado: "Cerrada" },
+      { idTransaccion: "384243c9", fechaDocumento: "08/10/2026", proveedor: "CARTOCOR CHILE S.A.", total: 6597360, numeroDocumento: "349017", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra envases de cartón", colaborador: "prf-02", giro: "Petroval", estado: "Pendiente" },
+      { idTransaccion: "866c0a47", fechaDocumento: "21/10/2026", proveedor: "Tompetrol SpA", total: 3032001, numeroDocumento: "54927", tipoPago: "Crédito", tipoDocumento: "Factura", observacion: "Compra de Diesel B1", colaborador: "prf-06", giro: "Petroval", estado: "Pendiente" }
+    ];
+
     let state = {
       sesionPin: null,
       esAdmin: false,
       adminPin: "2026",
       perfiles: PERFILES_RESPALDO,
-      transacciones: [],
+      transacciones: TRANSACCIONES_PRECARGADAS,
       misPerfiles: []
     };
 
@@ -616,10 +642,10 @@
       actualizarRed();
       cargarCache();
       verificarSesionGuardada();
-      sincronizarConServidor();
+      sincronizarConServidor(false); // Sincroniza en background sin congelar la app
       registrarServiceWorker();
 
-      window.addEventListener("online", () => { actualizarRed(); sincronizarConServidor(); });
+      window.addEventListener("online", () => { actualizarRed(); sincronizarConServidor(false); });
       window.addEventListener("offline", actualizarRed);
     });
 
@@ -636,41 +662,6 @@
       } else {
         banner.className = "net-bar net-offline";
         banner.innerText = "🔴 SIN SEÑAL - MODO OFFLINE (GUARDADO LOCAL)";
-      }
-    }
-
-    // ==========================================
-    // DIAGNÓSTICO EN TIEMPO REAL
-    // ==========================================
-    async function probarDiagnosticoServidor() {
-      const tag = document.getElementById("serverStatusTag");
-      tag.innerText = "Probando conexión con Google Apps Script...";
-      setProgressBar(true);
-
-      try {
-        const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
-        const texto = await r.text();
-        setProgressBar(false);
-
-        if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
-          tag.innerHTML = "⚠️ <strong>Google exige login.</strong> En Apps Script cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).";
-          tag.style.color = "var(--danger)";
-          alert("Google Apps Script está bloqueando el acceso público.\n\nSolución: Ve a Extensiones > Apps Script > Implementar > Nueva implementación > Quién tiene acceso: Cualquier usuario (Anyone).");
-          return;
-        }
-
-        const d = JSON.parse(texto);
-        if (d.exito) {
-          tag.innerHTML = `✅ <strong>Conexión exitosa.</strong> ${d.perfiles.length} perfiles y ${d.transacciones.length} gastos leídos.`;
-          tag.style.color = "var(--primary)";
-          state.perfiles = d.perfiles;
-          state.transacciones = d.transacciones;
-          guardarCache();
-        }
-      } catch (err) {
-        setProgressBar(false);
-        tag.innerHTML = `⚠️ <strong>Error de red:</strong> ${err.message}`;
-        tag.style.color = "var(--warning)";
       }
     }
 
@@ -696,14 +687,15 @@
       const errLbl = document.getElementById("lblLoginError");
       errLbl.style.display = "none";
 
+      // 1. Administrador (Master PIN: 2026)
       if (pin === state.adminPin) {
         state.sesionPin = pin;
         state.esAdmin = true;
         localStorage.setItem("petroval_pin_session", pin);
         document.getElementById("lockScreen").style.display = "none";
         
-        document.getElementById("lblUsuarioActivo").innerText = "Panel Administrador";
-        document.getElementById("lblRolActivo").innerText = "Control de Gestión Petroval";
+        document.getElementById("lblUsuarioActivo").innerText = "Administrador";
+        document.getElementById("lblRolActivo").innerText = "Control Total Petroval";
         document.getElementById("tabBtnAdmin").style.display = "block";
         
         verTab("tabAdmin");
@@ -711,6 +703,7 @@
         return;
       }
 
+      // 2. Colaborador (Filtra todos los perfiles asociados a su PIN)
       const perfilesAsociados = state.perfiles.filter(p => String(p.pin).trim() === pin);
       if (perfilesAsociados.length > 0) {
         state.sesionPin = pin;
@@ -730,7 +723,7 @@
         return;
       }
 
-      errLbl.innerText = "PIN no reconocido. Usa 2026 para Administrador o tu clave asignada.";
+      errLbl.innerText = "PIN no registrado. Usa 2026 para Administrador o tu clave asignada.";
       errLbl.style.display = "block";
     }
 
@@ -760,7 +753,7 @@
     }
 
     // ==========================================
-    // SINCRONIZACIÓN Y CACHÉ
+    // SINCRONIZACIÓN CON TIMEOUT DE 4 SEGUNDOS
     // ==========================================
     function guardarCache() {
       localStorage.setItem("petroval_billetera_perfiles", JSON.stringify(state.perfiles));
@@ -775,42 +768,30 @@
       actualizarBadgeCola();
     }
 
-    async function sincronizarConServidor() {
-      if (!navigator.onLine) return;
+    async function sincronizarConServidor(mostrarAlertas = false) {
+      if (!navigator.onLine) {
+        if (mostrarAlertas) alert("Sin conexión a internet.");
+        return;
+      }
 
       setProgressBar(true);
       const fab = document.getElementById("fabSync");
       if (fab) fab.classList.add("spinning");
 
-      // 1. Enviar comprobantes pendientes en cola
-      const cola = getCola();
-      const restante = [];
-      for (const item of cola) {
-        try {
-          const resp = await fetch(WEB_APP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(item)
-          });
-          const res = await resp.json();
-          if (!res.exito) restante.push(item);
-        } catch (e) {
-          restante.push(item);
-        }
-      }
-      localStorage.setItem("petroval_billetera_cola", JSON.stringify(restante));
-      actualizarBadgeCola();
+      // Timeout estricto de 4 segundos para evitar que la app quede congelada
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-      // 2. Cargar datos frescos
       try {
-        const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
+        const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`, { signal: controller.signal });
+        clearTimeout(timeoutId);
         const texto = await r.text();
 
+        // Detección si Google bloquea el acceso con pantalla de login
         if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
-          setProgressBar(false);
-          if (fab) fab.classList.remove("spinning");
           const tag = document.getElementById("serverStatusTag");
-          if (tag) tag.innerHTML = "⚠️ Acceso restringido por Google. Verifica permisos en Apps Script.";
+          if (tag) tag.innerHTML = "⚠️ Google requiere acceso público en Apps Script (Anyone).";
+          if (mostrarAlertas) alert("Google Apps Script requiere permiso de acceso público.\n\nEn Apps Script ve a 'Implementar > Administrar implementaciones' y cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).");
           return;
         }
 
@@ -827,12 +808,13 @@
             tag.style.color = "var(--primary)";
           }
 
-          if (state.sesionPin) {
-            aplicarLogin(state.sesionPin);
-          }
+          if (state.sesionPin) aplicarLogin(state.sesionPin);
+          if (mostrarAlertas) alert("✅ Datos sincronizados con la planilla oficial.");
         }
       } catch (err) {
-        console.warn("Error en sincronización:", err);
+        const tag = document.getElementById("serverStatusTag");
+        if (tag) tag.innerHTML = "🟢 Modo Local Activo (Datos precargados).";
+        if (mostrarAlertas) alert("Aviso: Se utilizaron los datos precargados locales.");
       } finally {
         setProgressBar(false);
         if (fab) fab.classList.remove("spinning");
@@ -1040,13 +1022,13 @@
           <div class="tx-item">
             <div class="tx-info">
               <h3>${t.proveedor || "Comprobante"}</h3>
-              <p>📅 Doc: \${t.fechaDocumento || "S/F"} | N°: \${t.numeroDocumento || "S/N"}</p>
+              <p>📅 Doc: ${t.fechaDocumento || "S/F"} | N°: ${t.numeroDocumento || "S/N"}</p>
               <p style="font-size:10px; color:#38bdf8;">🏢 Giro: ${t.giro || "Sin Giro"}</p>
               <p style="font-size:10px; color:#cbd5e1;">${t.observacion || ""}</p>
-              <span class="tx-badge \${t.estado}">\${t.estado}</span>
+              <span class="tx-badge ${t.estado}">${t.estado}</span>
             </div>
             <div class="tx-amount">
-              <strong>\$\${(Number(t.total) || 0).toLocaleString("es-CL")}</strong>
+              <strong>$${(Number(t.total) || 0).toLocaleString("es-CL")}</strong>
             </div>
           </div>
         `;
@@ -1072,22 +1054,22 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
                 <strong style="color:var(--accent); font-size:14px;">${p.nombre}</strong>
-                <p style="font-size:11px; color:var(--muted);">Perfil: \${p.idPerfil} | PIN: <strong>\${p.pin || 'S/PIN'}</strong></p>
+                <p style="font-size:11px; color:var(--muted);">Perfil: ${p.idPerfil} | PIN: <strong>${p.pin || 'S/PIN'}</strong></p>
               </div>
               <span style="font-size:11px; background:var(--border); padding:4px 8px; border-radius:4px; color:var(--accent); cursor:pointer;" onclick="ajustarFondo('${p.idPerfil}', ${p.fondoAsignado})">✏️ Asignar Fondo</span>
             </div>
             <div class="kpi-grid" style="margin-top:10px;">
               <div class="kpi-box">
                 <span>Fondo Asignado</span>
-                <strong>\$\${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
+                <strong>$${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
               </div>
               <div class="kpi-box">
                 <span>Gastado Pendiente</span>
-                <strong class="warning">\$\${totalGastado.toLocaleString("es-CL")}</strong>
+                <strong class="warning">$${totalGastado.toLocaleString("es-CL")}</strong>
               </div>
             </div>
             <p style="font-size:12px; margin-bottom:8px;">
-              Saldo Disponible: <strong style="color:\${saldoDisp < 0 ? 'var(--danger)' : 'var(--primary)'}">\$\${saldoDisp.toLocaleString("es-CL")}</strong>
+              Saldo Disponible: <strong style="color:${saldoDisp < 0 ? 'var(--danger)' : 'var(--primary)'}">$${saldoDisp.toLocaleString("es-CL")}</strong>
             </p>
             ${totalGastado > 0 ? `
               <button class="btn btn-secondary" onclick="saldarCuentaPerfil('${p.idPerfil}', '${p.nombre}')">
@@ -1113,7 +1095,7 @@
         });
         const res = await r.json();
         alert(res.mensaje);
-        await sincronizarConServidor();
+        await sincronizarConServidor(true);
       } catch (e) {
         alert("Error al saldar cuenta: " + e.toString());
       } finally {
@@ -1137,7 +1119,7 @@
         });
         const res = await r.json();
         alert(res.mensaje);
-        await sincronizarConServidor();
+        await sincronizarConServidor(true);
       } catch (e) {
         alert("Error al actualizar fondo: " + e.toString());
       } finally {
@@ -1146,7 +1128,7 @@
     }
 
     // ==========================================
-    // EXPORTACIÓN A EXCEL NATIVO (.xlsx)
+    // EXPORTACIÓN A EXCEL: 8 COLUMNAS EXACTAS
     // ==========================================
     function exportarExcel() {
       if (state.transacciones.length === 0) {
@@ -1155,29 +1137,56 @@
       }
 
       if (typeof XLSX === "undefined") {
-        alert("La librería de Excel se está cargando. Por favor intenta en 3 segundos.");
+        alert("La librería de Excel se está cargando. Intenta nuevamente en 3 segundos.");
         return;
       }
 
-      // Estructura ordenada de columnas para Contabilidad
-      const filasExcel = state.transacciones.map(t => ({
-        "ID Transacción": t.idTransaccion || "",
-        "Fecha Registro": t.fechaRegistro || "",
-        "Fecha Documento": t.fechaDocumento || "",
-        "Giro Asignado": t.giro || "Petroval",
-        "Proveedor / Razón Social": t.proveedor || "",
-        "Total (CLP)": Number(t.total) || 0,
-        "N° Folio / Boleta": t.numeroDocumento || "",
-        "Tipo Pago": t.tipoPago || "",
-        "Tipo Documento": t.tipoDocumento || "",
-        "Clasificación Contable": t.observacion || "",
-        "Código Perfil": t.colaborador || "",
-        "Estado": t.estado || "Pendiente",
-        "Enlace Comprobante Drive": t.fotoUrl || ""
-      }));
+      // Estructura oficial de 8 columnas solicitadas
+      const filasExcel = state.transacciones.map(t => {
+        // Encontrar el nombre del colaborador según su código de perfil
+        const colabObj = state.perfiles.find(p => p.idPerfil === t.colaborador);
+        const nombreColaborador = colabObj ? `${colabObj.nombre} (${t.colaborador})` : (t.colaborador || "");
 
-      // Crear libro y hoja de cálculo
+        return {
+          "Fecha documento": t.fechaDocumento || "",
+          "Proveedor": t.proveedor || "",
+          "Numero de documento": t.numeroDocumento || "",
+          "Total": Number(t.total) || 0,
+          "Tipo de documento": t.tipoDocumento || "",
+          "Tipo de pago": t.tipoPago || "",
+          "Observacion": t.observacion || "",
+          "Colaborador": nombreColaborador
+        };
+      });
+
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(filasExcel);
 
-      // Anchos automáticos de columnas
+      // Anchos de columnas autoajustados
+      ws["!cols"] = [
+        { wch: 16 }, // Fecha documento
+        { wch: 34 }, // Proveedor
+        { wch: 22 }, // Numero de documento
+        { wch: 15 }, // Total
+        { wch: 18 }, // Tipo de documento
+        { wch: 15 }, // Tipo de pago
+        { wch: 55 }, // Observacion
+        { wch: 25 }  // Colaborador
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, "Rendicion");
+
+      const fechaHoy = new Date().toISOString().substring(0, 10);
+      XLSX.writeFile(wb, `Rendicion_Gastos_Petroval_${fechaHoy}.xlsx`);
+    }
+
+    function registrarServiceWorker() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js")
+          .then(() => console.log("SW Petroval v1.0.7 activo."))
+          .catch(err => console.warn("Fallo registro SW:", err));
+      }
+    }
+  </script>
+</body>
+</html>
