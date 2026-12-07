@@ -1,9 +1,9 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.3 (Actualización de Giros y URL Universal)
+ * Versión de Caché: v1.0.4 (Pantalla de Autenticación por PIN)
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.3";
+const CACHE_NAME = "billetera-petroval-v1.0.4";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
