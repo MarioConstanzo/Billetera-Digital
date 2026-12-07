@@ -1,9 +1,9 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.6 (Descarga Excel nativo .xlsx)
+ * Versión de Caché: v1.0.7 (Excel 8 columnas + Timeout de Red Inmediato)
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.6";
+const CACHE_NAME = "billetera-petroval-v1.0.7";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
         return new Response(JSON.stringify({
           exito: false,
           offline: true,
-          mensaje: "Sin señal. Transacción guardada en la cola local del dispositivo."
+          mensaje: "Sin señal. Transacción guardada en cola local."
         }), {
           headers: { "Content-Type": "application/json" }
         });
