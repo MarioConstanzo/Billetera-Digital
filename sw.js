@@ -1,9 +1,9 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.5 (Barra de carga + Autenticación por PIN)
+ * Versión de Caché: v1.0.6 (Descarga Excel nativo .xlsx)
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.5";
+const CACHE_NAME = "billetera-petroval-v1.0.6";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
