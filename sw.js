@@ -1,15 +1,16 @@
 /**
  * SERVICE WORKER - BILLETERA DIGITAL PETROVAL
- * Versión de Caché: v1.0.1
+ * Versión de Caché: v1.0.2
  */
 
-const CACHE_NAME = "billetera-petroval-v1.0.1";
+const CACHE_NAME = "billetera-petroval-v1.0.2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./Petroval_logo.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,13 +36,14 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  // Las llamadas al Web App de Google Apps Script nunca se bloquean por caché
   if (event.request.url.includes("script.google.com")) {
     event.respondWith(
       fetch(event.request).catch(() => {
         return new Response(JSON.stringify({
           exito: false,
           offline: true,
-          mensaje: "Sin señal de red. Guardando en almacenamiento local seguro."
+          mensaje: "Sin señal de red. Transacción retenida en cola local del dispositivo."
         }), {
           headers: { "Content-Type": "application/json" }
         });
@@ -52,7 +54,10 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      return cachedResponse || fetch(event.request);
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request);
     })
   );
 });
