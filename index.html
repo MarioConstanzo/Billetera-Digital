@@ -34,7 +34,6 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding-bottom: 80px;
     }
 
     .net-bar {
@@ -83,16 +82,18 @@
       letter-spacing: 0.3px;
     }
 
-    .badge-dev {
-      font-size: 10px;
-      background: var(--border);
-      padding: 4px 8px;
+    .btn-logout {
+      font-size: 11px;
+      background: #dc2626;
+      border: none;
+      padding: 6px 10px;
       border-radius: 6px;
-      color: var(--accent);
+      color: #fff;
+      font-weight: 700;
       cursor: pointer;
-      font-weight: 600;
     }
 
+    /* Pestañas */
     .nav-tabs {
       display: flex;
       background: #0b1526;
@@ -123,6 +124,7 @@
       margin: 0 auto;
       width: 100%;
       flex: 1;
+      padding-bottom: 80px;
     }
 
     .tab-content { display: none; }
@@ -356,33 +358,96 @@
     }
     .btn-secondary { background: var(--border); color: #fff; }
     .btn-accent { background: var(--accent); color: #082f49; }
+
+    /* Pantalla de Bloqueo / Login */
+    #lockScreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .lock-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .lock-logo {
+      height: 48px;
+      margin-bottom: 12px;
+      object-fit: contain;
+    }
+
+    .lock-box h2 {
+      font-size: 18px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .lock-box p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .pin-input {
+      font-size: 24px !important;
+      text-align: center;
+      letter-spacing: 8px;
+      font-weight: 800;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Indicador en Vivo de Red -->
+  <!-- PANTALLA INICIAL DE AUTENTICACIÓN POR PIN -->
+  <div id="lockScreen">
+    <div class="lock-box">
+      <img src="Petroval_logo.png" alt="Petroval" class="lock-logo" onerror="this.style.display='none'">
+      <h2>Billetera Digital</h2>
+      <p>Ingresa tu clave de colaborador o el PIN de administrador:</p>
+      <input type="password" id="inputPinAcceso" class="pin-input" maxlength="8" placeholder="••••" autofocus>
+      <button class="btn btn-camera" onclick="procesarIngresoPin()">Ingresar al Sistema</button>
+      <p id="lblLoginError" style="color:var(--danger); font-size:12px; margin-top:10px; display:none;"></p>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
   <div id="netBanner" class="net-bar net-online">🟢 EN LÍNEA - SINCRONIZADO</div>
 
   <header>
     <div class="brand-container">
       <img src="Petroval_logo.png" alt="Petroval" class="brand-logo" onerror="this.style.display='none'">
       <div class="brand-text">
-        <h1>Billetera Digital</h1>
-        <p>Petroval AgroOps 2026+</p>
+        <h1 id="lblUsuarioActivo">Billetera Digital</h1>
+        <p id="lblRolActivo">Petroval AgroOps 2026+</p>
       </div>
     </div>
-    <div class="badge-dev" id="lblDispositivo" onclick="cambiarDispositivoManual()" title="Clic para cambiar ID">ID: ...</div>
+    <button class="btn-logout" onclick="cerrarSesion()">Salir</button>
   </header>
 
-  <!-- Pestañas de Navegación -->
-  <div class="nav-tabs">
-    <div class="nav-tab active" onclick="verTab('tabGasto')">📸 Nuevo Gasto</div>
-    <div class="nav-tab" onclick="verTab('tabHistorial')">📋 Rendición</div>
-    <div class="nav-tab" onclick="verTab('tabAdmin')">⚙️ Administración</div>
+  <div class="nav-tabs" id="navTabsContainer">
+    <div class="nav-tab active" id="tabBtnGasto" onclick="verTab('tabGasto')">📸 Nuevo Gasto</div>
+    <div class="nav-tab" id="tabBtnHistorial" onclick="verTab('tabHistorial')">📋 Rendición</div>
+    <div class="nav-tab" id="tabBtnAdmin" onclick="verTab('tabAdmin')" style="display:none;">⚙️ Administración</div>
   </div>
 
   <main>
-    <!-- TAB 1: CAPTURA Y ANÁLISIS DE GASTO -->
+    <!-- TAB 1: CAPTURA DE GASTO -->
     <div id="tabGasto" class="tab-content active">
       <div class="card">
         <h2>Fondo Activo</h2>
@@ -437,95 +502,62 @@
       </div>
     </div>
 
-    <!-- TAB 2: HISTORIAL DEL COLABORADOR -->
+    <!-- TAB 2: HISTORIAL -->
     <div id="tabHistorial" class="tab-content">
       <div class="card">
         <h2>
           Mis Gastos Rendidos
-          <span class="badge-dev" onclick="sincronizarConServidor()">🔄 Actualizar</span>
+          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor()">🔄 Actualizar</span>
         </h2>
         <div id="listaHistorial"></div>
       </div>
     </div>
 
-    <!-- TAB 3: ADMINISTRACIÓN Y SALDAR CUENTAS -->
+    <!-- TAB 3: ADMINISTRACIÓN -->
     <div id="tabAdmin" class="tab-content">
-      <div id="adminPinCard" class="card">
-        <h2>Panel de Control</h2>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Ingresa el PIN de seguridad de Petroval para auditar saldos o saldar cuentas:</p>
-        <input type="password" id="adminPin" placeholder="PIN (ej: 2026)">
-        <button class="btn btn-accent" onclick="validarPinAdmin()">Entrar al Panel</button>
+      <div class="card">
+        <h2>
+          Saldos y Fondos de Colaboradores
+          <span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="sincronizarConServidor()">🔄 Refrescar</span>
+        </h2>
+        <div id="adminSaldosList"></div>
       </div>
 
-      <div id="adminPanel" style="display:none;">
-        <div class="card">
-          <h2>
-            Saldos y Fondos de Colaboradores
-            <span class="badge-dev" onclick="sincronizarConServidor()">🔄 Refrescar</span>
-          </h2>
-          <div id="adminSaldosList"></div>
-        </div>
-
-        <div class="card">
-          <h2>Exportación Contable</h2>
-          <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos clasificados en formato CSV listo para importar en contabilidad.</p>
-          <button class="btn btn-secondary" onclick="exportarCSV()">📥 Descargar CSV Contable</button>
-        </div>
+      <div class="card">
+        <h2>Exportación Contable</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Descarga la planilla de gastos en formato CSV listo para importar en contabilidad.</p>
+        <button class="btn btn-secondary" onclick="exportarCSV()">📥 Descargar CSV Contable</button>
       </div>
     </div>
   </main>
 
-  <!-- Botón Flotante de Sincronización -->
   <button id="fabSync" class="fab" onclick="sincronizarConServidor()" title="Sincronizar">
     🔄
     <span id="badgePending" class="fab-count" style="display:none;">0</span>
   </button>
 
   <script>
-    // URL UNIVERSAL DEL WEB APP (Sin restricción interna de redirección)
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxy0Tnpzh-GE7wTXySMlRxGH9_9C5h3VqYS-3Vwe_9MBz-NXX7clSLnategHYcnPo70/exec";
 
     let state = {
-      idDispositivo: "",
+      sesionPin: null,
+      esAdmin: false,
+      adminPin: "2026",
       perfiles: [],
-      transacciones: []
+      transacciones: [],
+      misPerfiles: []
     };
 
     window.addEventListener("DOMContentLoaded", () => {
-      initDispositivo();
       actualizarRed();
       cargarCache();
+      verificarSesionGuardada();
       sincronizarConServidor();
       registrarServiceWorker();
 
-      window.addEventListener("online", () => {
-        actualizarRed();
-        sincronizarConServidor();
-      });
+      window.addEventListener("online", () => { actualizarRed(); sincronizarConServidor(); });
       window.addEventListener("offline", actualizarRed);
     });
-
-    function initDispositivo() {
-      let dev = localStorage.getItem("petroval_billetera_dev_id");
-      if (!dev) {
-        dev = "a86850da-25b2-4fd0-8217-ebbfec646419"; // ID por defecto de Mario
-        localStorage.setItem("petroval_billetera_dev_id", dev);
-      }
-      state.idDispositivo = dev;
-      document.getElementById("lblDispositivo").innerText = "ID: " + dev.substring(0, 8) + "...";
-    }
-
-    function cambiarDispositivoManual() {
-      const nuevo = prompt("Ingresa el ID de Dispositivo para este teléfono:", state.idDispositivo);
-      if (nuevo && nuevo.trim()) {
-        state.idDispositivo = nuevo.trim();
-        localStorage.setItem("petroval_billetera_dev_id", state.idDispositivo);
-        document.getElementById("lblDispositivo").innerText = "ID: " + state.idDispositivo.substring(0, 8) + "...";
-        poblarPerfiles();
-        renderizarBalances();
-        renderizarHistorial();
-      }
-    }
 
     function actualizarRed() {
       const banner = document.getElementById("netBanner");
@@ -538,18 +570,97 @@
       }
     }
 
+    // ==========================================
+    // CONTROL DE ACCESO / LOGIN POR PIN
+    // ==========================================
+    function verificarSesionGuardada() {
+      const pinGuardado = localStorage.getItem("petroval_pin_session");
+      if (pinGuardado) {
+        aplicarLogin(pinGuardado);
+      } else {
+        document.getElementById("lockScreen").style.display = "flex";
+      }
+    }
+
+    function procesarIngresoPin() {
+      const pin = document.getElementById("inputPinAcceso").value.trim();
+      if (!pin) return;
+      aplicarLogin(pin);
+    }
+
+    function aplicarLogin(pin) {
+      const errLbl = document.getElementById("lblLoginError");
+      errLbl.style.display = "none";
+
+      // 1. Acceso Administrador (Master PIN)
+      if (pin === state.adminPin) {
+        state.sesionPin = pin;
+        state.esAdmin = true;
+        localStorage.setItem("petroval_pin_session", pin);
+        document.getElementById("lockScreen").style.display = "none";
+        
+        document.getElementById("lblUsuarioActivo").innerText = "Panel Administrador";
+        document.getElementById("lblRolActivo").innerText = "Control de Gestión Petroval";
+        document.getElementById("tabBtnAdmin").style.display = "block";
+        
+        verTab("tabAdmin");
+        renderizarAdmin();
+        return;
+      }
+
+      // 2. Acceso Colaborador
+      const perfilesAsociados = state.perfiles.filter(p => String(p.pin).trim() === pin);
+      if (perfilesAsociados.length > 0) {
+        state.sesionPin = pin;
+        state.esAdmin = false;
+        state.misPerfiles = perfilesAsociados;
+        localStorage.setItem("petroval_pin_session", pin);
+        document.getElementById("lockScreen").style.display = "none";
+
+        document.getElementById("lblUsuarioActivo").innerText = perfilesAsociados[0].nombre;
+        document.getElementById("lblRolActivo").innerText = perfilesAsociados.length > 1 ? "Multi-Fondo Asignado" : "Billetera Digital";
+        document.getElementById("tabBtnAdmin").style.display = "none";
+
+        poblarPerfiles();
+        renderizarBalances();
+        renderizarHistorial();
+        verTab("tabGasto");
+        return;
+      }
+
+      // Si no coincide pero aún no hay datos cargados, reintentar al sincronizar
+      errLbl.innerText = "PIN no registrado. Si eres Administrador usa 2026.";
+      errLbl.style.display = "block";
+    }
+
+    function cerrarSesion() {
+      localStorage.removeItem("petroval_pin_session");
+      state.sesionPin = null;
+      state.esAdmin = false;
+      state.misPerfiles = [];
+      document.getElementById("inputPinAcceso").value = "";
+      document.getElementById("lockScreen").style.display = "flex";
+    }
+
     function verTab(id) {
       document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
       document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
       document.getElementById(id).classList.add("active");
-      event.currentTarget.classList.add("active");
-
-      if (id === "tabHistorial") renderizarHistorial();
-      if (id === "tabAdmin" && document.getElementById("adminPanel").style.display === "block") {
+      
+      if (id === "tabGasto") document.getElementById("tabBtnGasto").classList.add("active");
+      if (id === "tabHistorial") {
+        document.getElementById("tabBtnHistorial").classList.add("active");
+        renderizarHistorial();
+      }
+      if (id === "tabAdmin") {
+        document.getElementById("tabBtnAdmin").classList.add("active");
         renderizarAdmin();
       }
     }
 
+    // ==========================================
+    // SINCRONIZACIÓN Y CACHÉ
+    // ==========================================
     function guardarCache() {
       localStorage.setItem("petroval_billetera_perfiles", JSON.stringify(state.perfiles));
       localStorage.setItem("petroval_billetera_tx", JSON.stringify(state.transacciones));
@@ -560,8 +671,6 @@
       const t = localStorage.getItem("petroval_billetera_tx");
       if (p) state.perfiles = JSON.parse(p);
       if (t) state.transacciones = JSON.parse(t);
-      poblarPerfiles();
-      renderizarBalances();
       actualizarBadgeCola();
     }
 
@@ -571,7 +680,7 @@
       const fab = document.getElementById("fabSync");
       fab.classList.add("spinning");
 
-      // 1. Enviar comprobantes pendientes en cola offline
+      // 1. Despachar cola pendiente offline
       const cola = getCola();
       const restante = [];
       for (const item of cola) {
@@ -590,14 +699,13 @@
       localStorage.setItem("petroval_billetera_cola", JSON.stringify(restante));
       actualizarBadgeCola();
 
-      // 2. Traer datos frescos desde la hoja oficial
+      // 2. Cargar datos frescos
       try {
         const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
         const texto = await r.text();
-        
-        // Detección si Google devolvió pantalla de inicio de sesión por permisos
+
         if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
-          alert("⚠️ ATENCIÓN: El Web App de Apps Script requiere acceso público.\n\nEn Apps Script ve a 'Implementar > Administrar implementaciones' y cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).");
+          alert("⚠️ ATENCIÓN: El Web App en Apps Script requiere acceso público.\n\nEn Apps Script ve a 'Implementar > Administrar implementaciones' y cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).");
           fab.classList.remove("spinning");
           return;
         }
@@ -606,34 +714,30 @@
         if (d.exito) {
           state.perfiles = d.perfiles || [];
           state.transacciones = d.transacciones || [];
+          if (d.adminPin) state.adminPin = String(d.adminPin);
           guardarCache();
-          poblarPerfiles();
-          renderizarBalances();
-          renderizarHistorial();
-          renderizarAdmin();
+
+          // Si hay sesión activa, re-renderizar
+          if (state.sesionPin) {
+            aplicarLogin(state.sesionPin);
+          }
         }
       } catch (err) {
-        console.warn("Fallo al actualizar con servidor:", err);
+        console.warn("Fallo al actualizar:", err);
       } finally {
         fab.classList.remove("spinning");
       }
     }
 
+    // ==========================================
+    // GESTIÓN DE PERFILES Y BALANCES
+    // ==========================================
     function poblarPerfiles() {
       const select = document.getElementById("perfilSelect");
-      const valorPrevio = select.value;
+      const valPrev = select.value;
       select.innerHTML = "";
 
-      if (state.perfiles.length === 0) {
-        const opt = document.createElement("option");
-        opt.value = "";
-        opt.textContent = "Cargando perfiles...";
-        select.appendChild(opt);
-        return;
-      }
-
-      const misPerfiles = state.perfiles.filter(p => p.idDispositivo === state.idDispositivo);
-      const lista = misPerfiles.length > 0 ? misPerfiles : state.perfiles;
+      const lista = state.esAdmin ? state.perfiles : (state.misPerfiles.length > 0 ? state.misPerfiles : state.perfiles);
 
       lista.forEach(p => {
         const opt = document.createElement("option");
@@ -642,14 +746,14 @@
         select.appendChild(opt);
       });
 
-      if (valorPrevio && lista.some(p => p.idPerfil === valorPrevio)) {
-        select.value = valorPrevio;
+      if (valPrev && lista.some(p => p.idPerfil === valPrev)) {
+        select.value = valPrev;
       }
     }
 
     function getPerfilActual() {
       const val = document.getElementById("perfilSelect").value;
-      return state.perfiles.find(p => p.idPerfil === val) || state.perfiles[0];
+      return state.perfiles.find(p => p.idPerfil === val) || state.misPerfiles[0] || state.perfiles[0];
     }
 
     function renderizarBalances() {
@@ -671,6 +775,9 @@
       lblDisp.className = disponible < 0 ? "danger" : "";
     }
 
+    // ==========================================
+    // CAPTURA Y ANÁLISIS EN TIEMPO REAL
+    // ==========================================
     function procesarFotoSeleccionada(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -710,7 +817,7 @@
     async function enviarAGemini(base64, mimeType) {
       const perfil = getPerfilActual();
       if (!perfil) {
-        alert("Selecciona un perfil o cuenta antes de continuar.");
+        alert("Selecciona un fondo antes de continuar.");
         return;
       }
 
@@ -721,7 +828,6 @@
 
       const payload = {
         accion: "procesarGasto",
-        idDispositivo: state.idDispositivo,
         idPerfil: perfil.idPerfil,
         giro: giroSeleccionado,
         imagenBase64: base64,
@@ -759,12 +865,12 @@
 
           limpiarForm();
         } else {
-          alert("Aviso: " + (res.mensaje || "Error al procesar comprobante con IA."));
+          alert("Aviso: " + (res.mensaje || "Error al procesar comprobante."));
         }
       } catch (err) {
         encolarOffline(payload);
         box.style.display = "none";
-        alert("⚠️ Ocurrió una interrupción de red. El comprobante quedó guardado en tu móvil.");
+        alert("⚠️ Interrupción de red. Guardado en la cola local del móvil.");
         limpiarForm();
       }
     }
@@ -797,17 +903,21 @@
       }
     }
 
+    // ==========================================
+    // HISTORIAL Y PANEL ADMINISTRATIVO
+    // ==========================================
     function renderizarHistorial() {
       const perfil = getPerfilActual();
       const cont = document.getElementById("listaHistorial");
       if (!perfil) {
-        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfil seleccionado.</p>";
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay cuenta seleccionada.</p>";
         return;
       }
 
+      // Si es admin, puede ver todo o filtrar por el selector; si es colaborador, ve los de su cuenta
       const misTx = state.transacciones.filter(t => t.colaborador === perfil.idPerfil);
       if (misTx.length === 0) {
-        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No tienes transacciones registradas en este fondo.</p>";
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay gastos registrados en esta cuenta.</p>";
         return;
       }
 
@@ -831,17 +941,6 @@
       cont.innerHTML = html;
     }
 
-    function validarPinAdmin() {
-      const pinIngresado = document.getElementById("adminPin").value.trim();
-      if (pinIngresado === "2026") {
-        document.getElementById("adminPinCard").style.display = "none";
-        document.getElementById("adminPanel").style.display = "block";
-        renderizarAdmin();
-      } else {
-        alert("PIN incorrecto. El PIN predeterminado es: 2026");
-      }
-    }
-
     function renderizarAdmin() {
       const cont = document.getElementById("adminSaldosList");
       if (state.perfiles.length === 0) {
@@ -860,13 +959,13 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
                 <strong style="color:var(--accent); font-size:14px;">${p.nombre}</strong>
-                <p style="font-size:11px; color:var(--muted);">Perfil: ${p.idPerfil}</p>
+                <p style="font-size:11px; color:var(--muted);">Perfil: ${p.idPerfil} | PIN: <strong>${p.pin || 'S/PIN'}</strong></p>
               </div>
-              <span class="badge-dev" onclick="ajustarFondo('${p.idPerfil}', ${p.fondoAsignado})">✏️ Asignar Fondo</span>
+              <span style="font-size:11px; background:var(--border); padding:4px 8px; border-radius:4px; color:var(--accent); cursor:pointer;" onclick="ajustarFondo('${p.idPerfil}', ${p.fondoAsignado})">✏️ Asignar Fondo</span>
             </div>
             <div class="kpi-grid" style="margin-top:10px;">
               <div class="kpi-box">
-                <span>Fondo</span>
+                <span>Fondo Asignado</span>
                 <strong>$${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")}</strong>
               </div>
               <div class="kpi-box">
@@ -907,7 +1006,7 @@
     }
 
     async function ajustarFondo(idPerfil, actual) {
-      const n = prompt(`Nuevo fondo para ${idPerfil}:`, actual);
+      const n = prompt(`Nuevo fondo asignado para ${idPerfil}:`, actual);
       if (n === null) return;
       const num = Number(n);
       if (isNaN(num) || num < 0) { alert("Monto no válido."); return; }
@@ -930,9 +1029,9 @@
     function exportarCSV() {
       if (state.transacciones.length === 0) { alert("No hay transacciones para exportar."); return; }
 
-      let csv = "ID Transaccion,Fecha Registro,Fecha Documento,Proveedor,Total CLP,Folio,Tipo Pago,Tipo Documento,Observacion,ID Dispositivo,Colaborador,Giro,Estado,Enlace Comprobante\n";
+      let csv = "ID Transaccion,Fecha Registro,Fecha Documento,Proveedor,Total CLP,Folio,Tipo Pago,Tipo Documento,Observacion,Colaborador,Giro,Estado,Enlace Comprobante\n";
       state.transacciones.forEach(t => {
-        csv += `"${t.idTransaccion}","${t.fechaRegistro}","${t.fechaDocumento}","${(t.proveedor||'').replace(/"/g,'""')}",${t.total},"${t.numeroDocumento}","${t.tipoPago}","${t.tipoDocumento}","${(t.observacion||'').replace(/"/g,'""')}","${t.idDispositivo}","${t.colaborador}","${t.giro||''}","${t.estado}","${t.fotoUrl||''}"\n`;
+        csv += `"${t.idTransaccion}","${t.fechaRegistro}","${t.fechaDocumento}","${(t.proveedor||'').replace(/"/g,'""')}",${t.total},"${t.numeroDocumento}","${t.tipoPago}","${t.tipoDocumento}","${(t.observacion||'').replace(/"/g,'""')}","${t.colaborador}","${t.giro||''}","${t.estado}","${t.fotoUrl||''}"\n`;
       });
 
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
@@ -945,7 +1044,7 @@
     function registrarServiceWorker() {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js")
-          .then(() => console.log("SW Petroval v1.0.3 activo."))
+          .then(() => console.log("SW Petroval v1.0.4 activo."))
           .catch(err => console.warn("Fallo registro SW:", err));
       }
     }
