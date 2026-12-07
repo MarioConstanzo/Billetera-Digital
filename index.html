@@ -24,7 +24,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -37,7 +37,6 @@
       padding-bottom: 80px;
     }
 
-    /* Barra Superior de Estado y Conectividad */
     .net-bar {
       padding: 6px;
       font-size: 11px;
@@ -49,7 +48,6 @@
     .net-online { background: var(--primary); color: #022c22; }
     .net-offline { background: var(--danger); color: #ffffff; }
 
-    /* Cabecera Corporativa */
     header {
       background: #0b1526;
       padding: 12px 16px;
@@ -95,7 +93,6 @@
       font-weight: 600;
     }
 
-    /* Navegación por Pestañas */
     .nav-tabs {
       display: flex;
       background: #0b1526;
@@ -120,7 +117,6 @@
       background: rgba(16, 185, 129, 0.08);
     }
 
-    /* Contenedor Principal */
     main {
       padding: 16px;
       max-width: 600px;
@@ -132,7 +128,6 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* Tarjetas y Contenedores */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -177,7 +172,6 @@
       border-color: var(--primary);
     }
 
-    /* Grilla de Métricas Financieras (KPI) */
     .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -209,7 +203,6 @@
     .kpi-box strong.danger { color: var(--danger); }
     .kpi-box strong.warning { color: var(--warning); }
 
-    /* Botón de Cámara y Captura */
     .camera-wrapper {
       position: relative;
       margin: 10px 0;
@@ -257,7 +250,6 @@
       border: 2px solid var(--primary);
     }
 
-    /* Estado de Carga / Spinner */
     .loading-box {
       display: none;
       background: #09101d;
@@ -280,7 +272,6 @@
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Elementos del Historial */
     .tx-item {
       background: #09101d;
       border: 1px solid var(--border);
@@ -320,7 +311,6 @@
       color: #fff;
     }
 
-    /* Botón Flotante de Sincronización */
     .fab {
       position: fixed;
       bottom: 20px;
@@ -417,8 +407,17 @@
 
       <div class="card">
         <h2>Captura de Boleta o Factura</h2>
+        
+        <label for="selGiro">Giro / Empresa Asignada (*):</label>
+        <select id="selGiro">
+          <option value="Exportadora Longaví">Exportadora Longaví</option>
+          <option value="Petroval" selected>Petroval</option>
+          <option value="Camino a la montaña">Camino a la montaña</option>
+          <option value="San Esteban">San Esteban</option>
+        </select>
+
         <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-          Toma una foto al documento físico o voucher. Gemini extraerá automáticamente proveedor, total, fecha y clasificación contable sin esperas manuales.
+          Toma una fotografía al comprobante. Gemini extraerá proveedor, total, fecha y clasificación contable de inmediato.
         </p>
 
         <div class="camera-wrapper">
@@ -435,16 +434,16 @@
           <p style="font-size:13px; font-weight:700; color:var(--accent);">Analizando con Gemini AI...</p>
           <p style="font-size:11px; color:var(--muted);">Procesando imagen y asignando cuentas contables.</p>
         </div>
-
-        <label for="txtGiro">Giro / Faena Operativa (Opcional):</label>
-        <input type="text" id="txtGiro" placeholder="Ej: Riego Parcela 4, Insumos Taller">
       </div>
     </div>
 
     <!-- TAB 2: HISTORIAL DEL COLABORADOR -->
     <div id="tabHistorial" class="tab-content">
       <div class="card">
-        <h2>Mis Gastos Rendidos</h2>
+        <h2>
+          Mis Gastos Rendidos
+          <span class="badge-dev" onclick="sincronizarConServidor()">🔄 Actualizar</span>
+        </h2>
         <div id="listaHistorial"></div>
       </div>
     </div>
@@ -483,8 +482,8 @@
   </button>
 
   <script>
-    // URL OFICIAL DE TU WEB APP EN PETROVAL.CL
-    const WEB_APP_URL = "https://script.google.com/a/macros/petroval.cl/s/AKfycbxy0Tnpzh-GE7wTXySMlRxGH9_9C5h3VqYS-3Vwe_9MBz-NXX7clSLnategHYcnPo70/exec";
+    // URL UNIVERSAL DEL WEB APP (Sin restricción interna de redirección)
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxy0Tnpzh-GE7wTXySMlRxGH9_9C5h3VqYS-3Vwe_9MBz-NXX7clSLnategHYcnPo70/exec";
 
     let state = {
       idDispositivo: "",
@@ -551,9 +550,6 @@
       }
     }
 
-    // ==========================================
-    // SINCRONIZACIÓN Y CACHÉ LOCAL
-    // ==========================================
     function guardarCache() {
       localStorage.setItem("petroval_billetera_perfiles", JSON.stringify(state.perfiles));
       localStorage.setItem("petroval_billetera_tx", JSON.stringify(state.transacciones));
@@ -575,7 +571,7 @@
       const fab = document.getElementById("fabSync");
       fab.classList.add("spinning");
 
-      // 1. Despachar cola pendiente offline
+      // 1. Enviar comprobantes pendientes en cola offline
       const cola = getCola();
       const restante = [];
       for (const item of cola) {
@@ -594,10 +590,19 @@
       localStorage.setItem("petroval_billetera_cola", JSON.stringify(restante));
       actualizarBadgeCola();
 
-      // 2. Obtener datos actualizados desde la hoja oficial
+      // 2. Traer datos frescos desde la hoja oficial
       try {
         const r = await fetch(`${WEB_APP_URL}?accion=obtenerDatosIniciales`);
-        const d = await r.json();
+        const texto = await r.text();
+        
+        // Detección si Google devolvió pantalla de inicio de sesión por permisos
+        if (texto.includes("<!DOCTYPE html>") || texto.includes("accounts.google.com")) {
+          alert("⚠️ ATENCIÓN: El Web App de Apps Script requiere acceso público.\n\nEn Apps Script ve a 'Implementar > Administrar implementaciones' y cambia 'Quién tiene acceso' a 'Cualquier usuario' (Anyone).");
+          fab.classList.remove("spinning");
+          return;
+        }
+
+        const d = JSON.parse(texto);
         if (d.exito) {
           state.perfiles = d.perfiles || [];
           state.transacciones = d.transacciones || [];
@@ -608,18 +613,24 @@
           renderizarAdmin();
         }
       } catch (err) {
-        console.warn("No fue posible actualizar con el servidor:", err);
+        console.warn("Fallo al actualizar con servidor:", err);
       } finally {
         fab.classList.remove("spinning");
       }
     }
 
-    // ==========================================
-    // PERFILES Y MULTI-FONDO
-    // ==========================================
     function poblarPerfiles() {
       const select = document.getElementById("perfilSelect");
+      const valorPrevio = select.value;
       select.innerHTML = "";
+
+      if (state.perfiles.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Cargando perfiles...";
+        select.appendChild(opt);
+        return;
+      }
 
       const misPerfiles = state.perfiles.filter(p => p.idDispositivo === state.idDispositivo);
       const lista = misPerfiles.length > 0 ? misPerfiles : state.perfiles;
@@ -627,14 +638,18 @@
       lista.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.idPerfil;
-        opt.textContent = `${p.nombre} (Asignado: $${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")})`;
+        opt.textContent = `${p.nombre} (Fondo: $${(Number(p.fondoAsignado)||0).toLocaleString("es-CL")})`;
         select.appendChild(opt);
       });
+
+      if (valorPrevio && lista.some(p => p.idPerfil === valorPrevio)) {
+        select.value = valorPrevio;
+      }
     }
 
     function getPerfilActual() {
       const val = document.getElementById("perfilSelect").value;
-      return state.perfiles.find(p => p.idPerfil === val);
+      return state.perfiles.find(p => p.idPerfil === val) || state.perfiles[0];
     }
 
     function renderizarBalances() {
@@ -656,9 +671,6 @@
       lblDisp.className = disponible < 0 ? "danger" : "";
     }
 
-    // ==========================================
-    // CAPTURA Y ANÁLISIS EN TIEMPO REAL
-    // ==========================================
     function procesarFotoSeleccionada(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -705,11 +717,13 @@
       const box = document.getElementById("loadingBox");
       box.style.display = "block";
 
+      const giroSeleccionado = document.getElementById("selGiro").value;
+
       const payload = {
         accion: "procesarGasto",
         idDispositivo: state.idDispositivo,
         idPerfil: perfil.idPerfil,
-        giro: document.getElementById("txtGiro").value.trim(),
+        giro: giroSeleccionado,
         imagenBase64: base64,
         mimeType: mimeType
       };
@@ -717,7 +731,7 @@
       if (!navigator.onLine) {
         encolarOffline(payload);
         box.style.display = "none";
-        alert("⚠️ Sin conexión. El comprobante fue guardado en tu teléfono y se procesará automáticamente cuando recuperes señal.");
+        alert("⚠️ Sin conexión. El comprobante fue guardado en tu móvil y se procesará automáticamente cuando recuperes señal.");
         limpiarForm();
         return;
       }
@@ -737,6 +751,7 @@
           renderizarBalances();
 
           alert(`✅ ¡Comprobante Procesado por Gemini!\n\n` +
+                `Giro: ${giroSeleccionado}\n` +
                 `Proveedor: ${res.transaccion.proveedor}\n` +
                 `Total: $${Number(res.transaccion.total).toLocaleString("es-CL")}\n` +
                 `Folio: ${res.transaccion.numeroDocumento}\n` +
@@ -757,12 +772,8 @@
     function limpiarForm() {
       document.getElementById("fileInput").value = "";
       document.getElementById("previewBox").style.display = "none";
-      document.getElementById("txtGiro").value = "";
     }
 
-    // ==========================================
-    // COLA OFFLINE
-    // ==========================================
     function getCola() {
       const q = localStorage.getItem("petroval_billetera_cola");
       return q ? JSON.parse(q) : [];
@@ -786,9 +797,6 @@
       }
     }
 
-    // ==========================================
-    // HISTORIAL Y ADMINISTRACIÓN
-    // ==========================================
     function renderizarHistorial() {
       const perfil = getPerfilActual();
       const cont = document.getElementById("listaHistorial");
@@ -810,6 +818,7 @@
             <div class="tx-info">
               <h3>${t.proveedor || "Comprobante"}</h3>
               <p>📅 Doc: ${t.fechaDocumento || "S/F"} | N°: ${t.numeroDocumento || "S/N"}</p>
+              <p style="font-size:10px; color:#38bdf8;">🏢 Giro: ${t.giro || "Sin Giro"}</p>
               <p style="font-size:10px; color:#cbd5e1;">${t.observacion || ""}</p>
               <span class="tx-badge ${t.estado}">${t.estado}</span>
             </div>
@@ -823,19 +832,20 @@
     }
 
     function validarPinAdmin() {
-      if (document.getElementById("adminPin").value.trim() === "2026") {
+      const pinIngresado = document.getElementById("adminPin").value.trim();
+      if (pinIngresado === "2026") {
         document.getElementById("adminPinCard").style.display = "none";
         document.getElementById("adminPanel").style.display = "block";
         renderizarAdmin();
       } else {
-        alert("PIN de administrador incorrecto.");
+        alert("PIN incorrecto. El PIN predeterminado es: 2026");
       }
     }
 
     function renderizarAdmin() {
       const cont = document.getElementById("adminSaldosList");
       if (state.perfiles.length === 0) {
-        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfiles disponibles.</p>";
+        cont.innerHTML = "<p style='font-size:12px; color:var(--muted);'>No hay perfiles.</p>";
         return;
       }
 
@@ -935,7 +945,7 @@
     function registrarServiceWorker() {
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js")
-          .then(() => console.log("SW Petroval v1.0.2 activo."))
+          .then(() => console.log("SW Petroval v1.0.3 activo."))
           .catch(err => console.warn("Fallo registro SW:", err));
       }
     }
